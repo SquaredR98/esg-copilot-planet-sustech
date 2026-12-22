@@ -1,7 +1,8 @@
 # App machine: `docker compose up --build`  ->  Postgres + API + worker + web
-# Ollama and the Python trainer run on the GPU PC; OLLAMA_URL in .env points there.
-# Postgres port 5432 is published so the GPU PC's trainer can reach training_job
-# (firewall it to the GPU PC's IP only).
+# Ollama and the Python trainer run on the GPU PC, reached via an SSH tunnel on the host's
+# localhost:11434. Containers reach the host through host.docker.internal.
+# Postgres 5432 is published on the host; the SSH reverse tunnel (-R 15432:localhost:5432)
+# lets the GPU PC's trainer reach it without opening any firewall port.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -24,6 +25,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://esg:esg@db:5432/esg
+      OLLAMA_URL: http://host.docker.internal:11434
       UPLOAD_DIR: /app/data/uploads
     ports: ["8000:8000"]
     volumes: [./data:/app/data]
@@ -36,6 +38,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://esg:esg@db:5432/esg
+      OLLAMA_URL: http://host.docker.internal:11434
     volumes: [./data:/app/data]
     depends_on: [api]
 

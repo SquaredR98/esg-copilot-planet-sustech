@@ -14,7 +14,7 @@ const Env = z.object({
   OLLAMA_URL: z.string().default('http://localhost:11434'),
   BASE_MODEL: z.string().default('qwen2.5:1.5b-instruct'),
   BASE_MODEL_HF: z.string().default('Qwen/Qwen2.5-1.5B-Instruct'),
-  GEN_MODEL: z.string().default('qwen2.5:7b-instruct'),
+  GEN_MODEL: z.string().default('qwen3:4b-instruct'),
   EMBED_MODEL: z.string().default('nomic-embed-text'),
   EMBED_DIM: z.coerce.number().default(768),
 
