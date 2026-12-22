@@ -8,6 +8,7 @@ import {
   UnitMismatch,
 } from './calc.js';
 import { maskPii } from './pii.js';
+import { parseModelReply } from './prompts.js';
 import { quoteInPassage } from './verify.js';
 
 const factors = loadFactors();
@@ -111,5 +112,29 @@ describe('quote verification (Rule 1)', () => {
     expect(
       quoteInPassage('Scope 2 includes all supplier emissions', passage),
     ).toBe(false);
+  });
+});
+
+describe('model reply parsing (forced JSON)', () => {
+  it('accepts a reply of the right shape', () => {
+    const raw = JSON.stringify({
+      status: 'answered',
+      answer: 'Scope 1 is direct emissions [1].',
+      citations: [{ source: 1, quote: 'owned or controlled by the entity' }],
+    });
+    expect(parseModelReply(raw)?.citations[0]?.source).toBe(1);
+  });
+
+  it('returns null for text that is not JSON', () => {
+    expect(parseModelReply('NOT_FOUND')).toBeNull();
+  });
+
+  it('returns null for an unknown status', () => {
+    const raw = '{"status": "maybe", "answer": "", "citations": []}';
+    expect(parseModelReply(raw)).toBeNull();
+  });
+
+  it('returns null when citations are missing', () => {
+    expect(parseModelReply('{"status": "answered", "answer": "x"}')).toBeNull();
   });
 });

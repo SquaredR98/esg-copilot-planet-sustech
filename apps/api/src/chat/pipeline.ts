@@ -16,6 +16,8 @@ import {
   buildMessages,
   chat,
   LLMUnavailable,
+  MODEL_REPLY_SCHEMA,
+  parseModelReply,
   quoteInPassage,
   type ChatAnswer,
   type ChatMsg,
@@ -27,7 +29,6 @@ import { search, type Hit } from '../search.js';
 export const NOT_FOUND_TEXT = 'I could not find this in the trained data.';
 // below this, retrieval counts as empty -> not_found (tune on the test set)
 const MIN_RELEVANCE = 0.35;
-const QUOTE_LINE = /^\[(\d+)\]\s*"(.+?)"\s*$/gm;
 
 interface Args {
   principal: Principal;
@@ -63,7 +64,9 @@ export async function answer(a: Args): Promise<ChatAnswer> {
   let raw: string;
   try {
     raw = (
-      await chat(buildMessages(a.question, ctx, a.history), a.modelName)
+      await chat(buildMessages(a.question, ctx, a.history), a.modelName, {
+        schema: MODEL_REPLY_SCHEMA,
+      })
     ).trim();
   } catch (e) {
     if (!(e instanceof LLMUnavailable)) throw e;
@@ -79,15 +82,17 @@ export async function answer(a: Args): Promise<ChatAnswer> {
     };
   }
 
-  if (raw.startsWith('NOT_FOUND'))
+  // The reply is JSON (forced by the schema). Broken reply -> not found.
+  const reply = parseModelReply(raw);
+  if (!reply || reply.status === 'not_found')
     return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
-  if (raw.startsWith('CLARIFY:'))
+  if (reply.status === 'clarify')
     return {
       ...base,
-      answer: raw.slice(8).trim(),
+      answer: reply.answer.trim(),
       status: 'needs_clarification',
     };
-  if (raw.startsWith('OFF_TOPIC')) {
+  if (reply.status === 'off_topic') {
     return {
       ...base,
       answer: "I can only help with ESG and your organisation's documents.",
@@ -95,14 +100,19 @@ export async function answer(a: Args): Promise<ChatAnswer> {
     };
   }
 
-  const [body = '', quoteBlock = ''] = raw.split('QUOTES:');
+  // status "answered": every quote must really be in the passage it names
+  const body = reply.answer;
   const sources: Source[] = [];
-  for (const m of quoteBlock.matchAll(QUOTE_LINE)) {
-    const n = Number(m[1]);
-    const hit = hits[n - 1];
+  for (const c of reply.citations) {
+    const hit = hits[c.source - 1];
     if (hit)
       sources.push(
-        toSource(n, hit, m[2]!, quoteInPassage(m[2]!, hit.passage.text)),
+        toSource(
+          c.source,
+          hit,
+          c.quote,
+          quoteInPassage(c.quote, hit.passage.text),
+        ),
       );
   }
 

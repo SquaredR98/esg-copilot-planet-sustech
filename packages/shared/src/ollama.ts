@@ -28,9 +28,14 @@ async function post(
 export async function chat(
   messages: ChatMsg[],
   model: string,
-  opts: { maxTokens?: number; retries?: number } = {},
+  opts: { maxTokens?: number; retries?: number; schema?: object } = {},
 ) {
-  const { maxTokens = 512, retries = 2 } = opts;
+  const { maxTokens = 512, retries = 2, schema } = opts;
+  // With a schema, the server may only generate text that fits it
+  // (OpenAI-style structured output; works on Ollama and vLLM).
+  const responseFormat = schema
+    ? { type: 'json_schema', json_schema: { name: 'reply', schema } }
+    : undefined;
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await post('/v1/chat/completions', {
@@ -38,6 +43,7 @@ export async function chat(
         messages,
         max_tokens: maxTokens,
         temperature: 0.1,
+        response_format: responseFormat,
       });
       const json = (await res.json()) as {
         choices: { message: { content: string } }[];
