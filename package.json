@@ -10,6 +10,15 @@
     "db:push": "pnpm --filter @esg/shared db:push",
     "seed": "pnpm --filter @esg/api seed",
     "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r --if-present typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "format": "prettier --write . && uvx ruff format training",
+    "format:check": "prettier --check . && uvx ruff format --check training",
+    "lint": "oxlint && uvx ruff check training",
+    "lines": "node scripts/check-line-length.mjs",
+    "check": "pnpm format:check && pnpm lines && pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3"
   }
 }

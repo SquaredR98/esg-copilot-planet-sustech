@@ -1,0 +1,10 @@
+# Python formatting and linting for training/ (run: uvx ruff format training && uvx ruff check training)
+line-length = 80
+target-version = "py311"
+
+[format]
+quote-style = "double"
+
+[lint]
+# E/W = style errors, F = likely bugs (unused imports, undefined names), I = sorted imports
+select = ["E", "W", "F", "I"]

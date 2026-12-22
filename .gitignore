@@ -29,5 +29,8 @@ checkpoints/
 # OS / IDE
 .DS_Store
 Thumbs.db
-.vscode/
+.vscode/*
+# shared editor settings: format on save, 80-column ruler
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/

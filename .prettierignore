@@ -1,0 +1,13 @@
+# Generated or not ours
+pnpm-lock.yaml
+**/dist/
+**/node_modules/
+coverage/
+
+# Data and model files (large / licensed / customer data)
+data/
+artifacts/
+checkpoints/
+
+# Python is formatted by ruff (ruff.toml)
+training/
