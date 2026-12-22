@@ -1,0 +1,31 @@
+/** All settings come from environment variables. No secrets in code. Fails fast on bad config. */
+import { z } from 'zod';
+
+const Env = z.object({
+  DATABASE_URL: z.string().default('postgres://esg:esg@localhost:5432/esg'),
+  JWT_SECRET: z.string().min(16),
+  ENABLE_DEV_LOGIN: z.string().optional(),
+  API_PORT: z.coerce.number().default(8000),
+  UPLOAD_DIR: z.string().default('data/uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().default(50),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().default(60),
+  MAX_QUESTION_CHARS: z.coerce.number().default(2000),
+
+  OLLAMA_URL: z.string().default('http://localhost:11434'),
+  BASE_MODEL: z.string().default('qwen2.5:1.5b-instruct'),
+  BASE_MODEL_HF: z.string().default('Qwen/Qwen2.5-1.5B-Instruct'),
+  GEN_MODEL: z.string().default('qwen2.5:7b-instruct'),
+  EMBED_MODEL: z.string().default('nomic-embed-text'),
+  EMBED_DIM: z.coerce.number().default(768),
+
+  /** The public ESG corpus belongs to this pseudo-customer: readable by all, writable by none. */
+  SHARED_CUSTOMER_ID: z.string().default('shared'),
+});
+
+export type Env = z.infer<typeof Env>;
+
+let cached: Env | undefined;
+export function env(): Env {
+  cached ??= Env.parse(process.env);
+  return cached;
+}

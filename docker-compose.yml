@@ -1,0 +1,51 @@
+# App machine: `docker compose up --build`  ->  Postgres + API + worker + web
+# Ollama and the Python trainer run on the GPU PC; OLLAMA_URL in .env points there.
+# Postgres port 5432 is published so the GPU PC's trainer can reach training_job
+# (firewall it to the GPU PC's IP only).
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: esg
+      POSTGRES_PASSWORD: esg
+      POSTGRES_DB: esg
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esg"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    command: sh -c "npm run db:push && npm run seed && npm start -w @esg/api"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://esg:esg@db:5432/esg
+      UPLOAD_DIR: /app/data/uploads
+    ports: ["8000:8000"]
+    volumes: [./data:/app/data]
+    depends_on:
+      db: {condition: service_healthy}
+
+  worker:
+    build: .
+    command: npm start -w @esg/worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://esg:esg@db:5432/esg
+    volumes: [./data:/app/data]
+    depends_on: [api]
+
+  web:
+    build: .
+    command: npm run preview -w @esg/web -- --host 0.0.0.0 --port 5173
+    environment:
+      API_URL: http://api:8000
+    ports: ["5173:5173"]
+    depends_on: [api]
+
+volumes:
+  pgdata:

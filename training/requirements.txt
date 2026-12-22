@@ -1,0 +1,9 @@
+# Training (GPU PC only). Install torch first with the CUDA build for your driver:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+transformers>=4.45
+peft>=0.13
+trl>=0.20
+datasets>=3.0
+accelerate>=1.0
+bitsandbytes>=0.44
+psycopg[binary]>=3.2

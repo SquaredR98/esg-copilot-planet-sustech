@@ -1,0 +1,33 @@
+# Secrets
+.env
+*.pem
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Python (training only)
+__pycache__/
+*.pyc
+.venv/
+
+# Data & artifacts (large / licensed / customer data — never commit)
+data/public/*
+!data/public/.gitkeep
+data/uploads/*
+!data/uploads/.gitkeep
+artifacts/
+checkpoints/
+*.safetensors
+*.gguf
+
+# The assignment brief itself
+*.docx
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

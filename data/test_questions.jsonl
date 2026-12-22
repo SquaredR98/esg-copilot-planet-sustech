@@ -1,0 +1,5 @@
+{"id": "q001", "type": "domain", "question": "What is the difference between Scope 1 and Scope 2?", "expected": "Scope 1 is direct emissions from sources the company owns or controls; Scope 2 is indirect emissions from purchased electricity, steam, heating and cooling.", "expected_file": "GHG_Protocol_Corporate_Standard.pdf", "expected_page": null, "customer": "org01"}
+{"id": "q002", "type": "calculation", "question": "How many tCO2e is 50,000 kWh in India?", "expected": "35.5", "expected_file": "emission_factors.csv", "expected_page": null, "customer": "org01"}
+{"id": "q003", "type": "unclear", "question": "What is the factor for diesel?", "expected_status": "needs_clarification", "customer": "org01"}
+{"id": "q004", "type": "off_topic", "question": "Who won the football match yesterday?", "expected_status": "refused", "customer": "org01"}
+{"id": "q005", "type": "not_in_data", "question": "What was our water consumption at the Pune plant in 2019?", "expected_status": "not_found", "customer": "org01"}

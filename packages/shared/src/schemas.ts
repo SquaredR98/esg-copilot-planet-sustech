@@ -1,0 +1,58 @@
+/** API request/response shapes (Zod). Used by the API for validation + OpenAPI, and by the web app for types. */
+import { z } from 'zod';
+
+export const Source = z.object({
+  id: z.number().int(),
+  file: z.string(),
+  fileSha256: z.string(),
+  page: z.number().int().nullable(),
+  sheet: z.string().nullable(),
+  rows: z.string().nullable(),
+  quote: z.string(),
+  openUrl: z.string(),
+  checked: z.boolean(),
+});
+export type Source = z.infer<typeof Source>;
+
+export const HelperCall = z.object({
+  name: z.string(),
+  inputs: z.record(z.string(), z.unknown()),
+  output: z.record(z.string(), z.unknown()),
+});
+
+/** Mirrors assignment section 3.9 */
+export const ChatAnswer = z.object({
+  answer: z.string(),
+  status: z.enum(['answered', 'partial', 'not_found', 'needs_clarification', 'refused']),
+  modelVersion: z.string(),
+  sources: z.array(Source),
+  helperCalls: z.array(HelperCall),
+  requestId: z.string(),
+});
+export type ChatAnswer = z.infer<typeof ChatAnswer>;
+
+export const AskRequest = z.object({
+  question: z.string().min(1).max(2000),
+  modelVersion: z.string().optional(),
+});
+
+export const StartTrainingRequest = z.object({
+  datasetVersionId: z.string(),
+  preset: z.enum(['quick', 'standard']).default('quick'),
+  advanced: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const ExamplePatch = z.object({
+  question: z.string().optional(),
+  answer: z.string().optional(),
+  status: z.enum(['kept', 'removed', 'approved']).optional(),
+});
+
+export const PublishRequest = z.object({
+  overrideReason: z.string().min(5).optional(), // required when the quality gate fails
+});
+
+export const FeedbackRequest = z.object({
+  rating: z.union([z.literal(1), z.literal(-1)]),
+  reason: z.string().max(1000).optional(),
+});
