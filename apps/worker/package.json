@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@esg/shared": "*",
+    "@esg/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
     "jszip": "^3.10.2",

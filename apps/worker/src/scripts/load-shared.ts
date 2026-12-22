@@ -2,7 +2,7 @@
  * Load the public ESG documents in data/public into the SHARED source library
  * (customer "shared", access group "public": every customer can read them).
  *
- *   npm run load-shared -w @esg/worker
+ *   pnpm --filter @esg/worker load-shared
  */
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';

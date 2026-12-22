@@ -3,7 +3,7 @@
  * sha256 checksums for KNOWLEDGE_BASE.md. Some publishers put the file behind a landing
  * page — those are listed for manual download; re-run afterwards to hash them.
  *
- *   npm run download-docs -w @esg/worker
+ *   pnpm --filter @esg/worker download-docs
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';

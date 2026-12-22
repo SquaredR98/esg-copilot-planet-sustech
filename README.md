@@ -66,20 +66,20 @@ docker compose up --build
 
 Local development without Docker (Postgres still via `docker compose up db`):
 ```bash
-npm install
-npm run db:push && npm run seed
-npm run dev:api    # :8000
-npm run dev:worker
-npm run dev:web    # :5173
+pnpm install
+pnpm db:push && pnpm seed
+pnpm dev:api    # :8000
+pnpm dev:worker
+pnpm dev:web    # :5173
 ```
 
 Load the public ESG documents into the shared library:
 ```bash
-npm run download-docs -w @esg/worker   # some files must be downloaded manually; it lists them
-npm run load-shared -w @esg/worker
+pnpm --filter @esg/worker download-docs   # some files must be downloaded manually; it lists them
+pnpm --filter @esg/worker load-shared
 ```
 
-Tests / checks: `npm test` · `npm run typecheck` · `k6 run loadtest/chat.k6.js`
+Tests / checks: `pnpm test` · `pnpm typecheck` · `k6 run loadtest/chat.k6.js`
 
 ## Environment variables
 See [.env.example](.env.example).
@@ -97,5 +97,5 @@ See [.env.example](.env.example).
 
 ## Known limitations
 - Mock login (OIDC planned). Ollama has no auth — LAN + firewall only.
-- `npm audit`: 4 moderate advisories in `drizzle-kit` (dev-only schema tool, never runs in the app).
+- `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only schema tool, never runs in the app).
   `exceljs`'s `unzipper`/`uuid` are forced to patched versions via `overrides`.

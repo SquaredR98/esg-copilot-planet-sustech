@@ -21,7 +21,7 @@ services:
 
   api:
     build: .
-    command: sh -c "npm run db:push && npm run seed && npm start -w @esg/api"
+    command: sh -c "pnpm db:push && pnpm seed && pnpm --filter @esg/api start"
     env_file: .env
     environment:
       DATABASE_URL: postgres://esg:esg@db:5432/esg
@@ -34,7 +34,7 @@ services:
 
   worker:
     build: .
-    command: npm start -w @esg/worker
+    command: pnpm --filter @esg/worker start
     env_file: .env
     environment:
       DATABASE_URL: postgres://esg:esg@db:5432/esg
@@ -44,7 +44,7 @@ services:
 
   web:
     build: .
-    command: npm run preview -w @esg/web -- --host 0.0.0.0 --port 5173
+    command: pnpm --filter @esg/web preview --host 0.0.0.0 --port 5173
     environment:
       API_URL: http://api:8000
     ports: ["5173:5173"]

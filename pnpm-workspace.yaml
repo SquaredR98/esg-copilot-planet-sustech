@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Security: exceljs pulls in unzipper with a high-severity Zip Slip bug; force patched versions.
+overrides:
+  unzipper: ^0.12.5
+  uuid: ^11.1.1
+
+# pnpm blocks dependency install scripts by default; only these may run (esbuild ships its binary this way).
+allowBuilds:
+  esbuild: true
