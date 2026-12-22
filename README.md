@@ -83,7 +83,8 @@ pnpm --filter @esg/worker download-docs   # some files must be downloaded manual
 pnpm --filter @esg/worker load-shared
 ```
 
-Tests / checks: `pnpm test` · `pnpm typecheck` · `k6 run loadtest/chat.k6.js`
+Tests / checks: `pnpm check` (format, 80-column limit, lint, types, tests) ·
+`pnpm format` to fix formatting · `k6 run loadtest/chat.k6.js`
 
 ## Environment variables
 
