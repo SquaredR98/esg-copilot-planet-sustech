@@ -42,6 +42,26 @@ describe('pii masking', () => {
     expect(r.text).toContain('120,000');
     expect(r.counts).toEqual({});
   });
+  it('leaves GRI disclosure codes alone (real false positive from GRI_BRSR_Linkage.pdf p.17)', () => {
+    const s = 'GRI 413: Local Communities 2016 413-1-a-viii; GRI 2: General Disclosures 2021 Disclosure 2-25-b';
+    expect(maskPii(s)).toEqual({ text: s, counts: {} });
+  });
+  it('leaves other number runs alone', () => {
+    const s = 'Reporting years 2024 2025 1200 45; disclosures 305-1, 305-2; total 1,98,76,543 kWh.';
+    expect(maskPii(s)).toEqual({ text: s, counts: {} });
+  });
+  it('masks an international number (real case from GRI_BRSR_Linkage.pdf p.123)', () => {
+    const r = maskPii('Telephone: +31(0) 20 531 00 00 Email: info@example.org');
+    expect(r.text).toBe('Telephone: [PHONE] Email: [EMAIL]');
+    expect(r.counts).toEqual({ PHONE: 1, EMAIL: 1 });
+  });
+  it('masks a labelled number without +, keeping the label', () => {
+    expect(maskPii('Ph: 022 2659 8100').text).toBe('Ph: [PHONE]');
+    expect(maskPii('Mobile No. - 98765 43210').text).toBe('Mobile No. - [PHONE]');
+  });
+  it('masks a bare 10-digit Indian mobile', () => {
+    expect(maskPii('Call 9876543210 or 98765-43210 today').text).toBe('Call [PHONE] or [PHONE] today');
+  });
 });
 
 describe('quote verification (Rule 1)', () => {
