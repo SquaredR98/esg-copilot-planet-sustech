@@ -9,6 +9,7 @@ The contract with the Node app is the `training_job` table (no HTTP between the 
   4. While it runs: copy progress + loss into the row; if the row becomes 'cancelled', stop training
   5. On success: register the adapter in Ollama and insert a draft model_version with its checksum
 """
+
 import json
 import os
 import subprocess
@@ -42,8 +43,10 @@ def claim(conn):
         ).fetchone()
         if row:
             gpu = _gpu_name()
-            conn.execute("UPDATE training_job SET status='running', started_at=%s, gpu=%s, code_version=%s WHERE id=%s",
-                         (now(), gpu, _git_sha(), row[0]))
+            conn.execute(
+                "UPDATE training_job SET status='running', started_at=%s, gpu=%s, code_version=%s WHERE id=%s",
+                (now(), gpu, _git_sha(), row[0]),
+            )
     return row
 
 
@@ -56,7 +59,17 @@ def export_examples(conn, dataset_version_id: str, out: Path) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
         for prompt, answer in rows:
-            f.write(json.dumps({"prompt": prompt, "completion": [{"role": "assistant", "content": answer}]}) + "\n")
+            f.write(
+                json.dumps(
+                    {
+                        "prompt": prompt,
+                        "completion": [
+                            {"role": "assistant", "content": answer}
+                        ],
+                    }
+                )
+                + "\n"
+            )
     return len(rows)
 
 
@@ -65,9 +78,12 @@ def unload_ollama():
         with urllib.request.urlopen(f"{OLLAMA}/api/ps", timeout=10) as r:
             models = json.load(r).get("models", [])
         for m in models:
-            req = urllib.request.Request(f"{OLLAMA}/api/generate", method="POST",
-                                         data=json.dumps({"model": m["name"], "keep_alive": 0}).encode(),
-                                         headers={"Content-Type": "application/json"})
+            req = urllib.request.Request(
+                f"{OLLAMA}/api/generate",
+                method="POST",
+                data=json.dumps({"model": m["name"], "keep_alive": 0}).encode(),
+                headers={"Content-Type": "application/json"},
+            )
             urllib.request.urlopen(req, timeout=30).read()
     except OSError as e:
         print(f"warning: could not unload Ollama models: {e}")
@@ -81,16 +97,40 @@ def run_job(conn, job):
     if n == 0:
         raise RuntimeError("no training examples for this dataset version")
 
-    version_no = conn.execute("SELECT count(*) FROM model_version WHERE customer_id=%s", (customer_id,)).fetchone()[0] + 1
+    version_no = (
+        conn.execute(
+            "SELECT count(*) FROM model_version WHERE customer_id=%s",
+            (customer_id,),
+        ).fetchone()[0]
+        + 1
+    )
     name = f"{customer_id}-esg-v{version_no}"
     adapter_dir = ARTIFACTS / "adapters" / name
     progress = work / "progress.json"
 
     unload_ollama()
     t0 = time.time()
-    proc = subprocess.Popen([sys.executable, "-m", "training.train_lora", "--data", str(data), "--out", str(adapter_dir),
-                             "--base-model", base_hf, "--preset", preset, "--progress-file", str(progress)],
-                            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "training.train_lora",
+            "--data",
+            str(data),
+            "--out",
+            str(adapter_dir),
+            "--base-model",
+            base_hf,
+            "--preset",
+            preset,
+            "--progress-file",
+            str(progress),
+        ],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
     logs: list[str] = []
     while proc.poll() is None:
         line = proc.stdout.readline()
@@ -105,8 +145,25 @@ def run_job(conn, job):
         raise RuntimeError("".join(logs[-50:]))
 
     meta = json.loads((adapter_dir / "train_meta.json").read_text())
-    subprocess.run([sys.executable, "-m", "training.publish_to_ollama", "--adapter", str(adapter_dir), "--name", name,
-                    "--base-ollama", BASE_OLLAMA, "--base-hf", base_hf, "--llama-cpp", LLAMA_CPP], cwd=ROOT, check=True)
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "training.publish_to_ollama",
+            "--adapter",
+            str(adapter_dir),
+            "--name",
+            name,
+            "--base-ollama",
+            BASE_OLLAMA,
+            "--base-hf",
+            base_hf,
+            "--llama-cpp",
+            LLAMA_CPP,
+        ],
+        cwd=ROOT,
+        check=True,
+    )
     gguf_sha = _sha(adapter_dir / "adapter.gguf")
 
     hours = (time.time() - t0) / 3600
@@ -114,12 +171,31 @@ def run_job(conn, job):
         conn.execute(
             """INSERT INTO model_version (id, customer_id, job_id, base_model, dataset_version_id, addon_uri, sha256, status)
                VALUES (%s,%s,%s,%s,%s,%s,%s,'draft')""",
-            (name, customer_id, job_id, BASE_OLLAMA, dsv_id, str(adapter_dir / "adapter.gguf"), gguf_sha))
+            (
+                name,
+                customer_id,
+                job_id,
+                BASE_OLLAMA,
+                dsv_id,
+                str(adapter_dir / "adapter.gguf"),
+                gguf_sha,
+            ),
+        )
         conn.execute(
             """UPDATE training_job SET status='succeeded', progress=1, finished_at=%s, cost_usd=%s, logs=%s, settings=%s
                WHERE id=%s""",
-            (now(), round(hours * PRESETS["gpu_usd_per_hour"], 4), "".join(logs[-500:]), Jsonb(meta), job_id))
-        conn.execute("UPDATE customer SET gpu_hours_used = gpu_hours_used + %s WHERE id=%s", (hours, customer_id))
+            (
+                now(),
+                round(hours * PRESETS["gpu_usd_per_hour"], 4),
+                "".join(logs[-500:]),
+                Jsonb(meta),
+                job_id,
+            ),
+        )
+        conn.execute(
+            "UPDATE customer SET gpu_hours_used = gpu_hours_used + %s WHERE id=%s",
+            (hours, customer_id),
+        )
     # TODO: enqueue the Node 'evaluate' job for this model version (base vs previous vs new)
 
 
@@ -135,13 +211,18 @@ def main():
             print(f"training job {job[0]} ({job[4]})")
             try:
                 run_job(conn, job)
-            except Exception as e:  # record the failure on the job; keep the loop alive
-                conn.execute("UPDATE training_job SET status='failed', finished_at=%s, logs=logs || %s WHERE id=%s",
-                             (now(), f"\nERROR: {e}", job[0]))
+            except (
+                Exception
+            ) as e:  # record the failure on the job; keep the loop alive
+                conn.execute(
+                    "UPDATE training_job SET status='failed', finished_at=%s, logs=logs || %s WHERE id=%s",
+                    (now(), f"\nERROR: {e}", job[0]),
+                )
 
 
 def _sha(p: Path) -> str:
     import hashlib
+
     h = hashlib.sha256()
     with p.open("rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
@@ -151,14 +232,19 @@ def _sha(p: Path) -> str:
 
 def _gpu_name() -> str:
     try:
-        return subprocess.check_output(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], text=True).strip()
+        return subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            text=True,
+        ).strip()
     except Exception:
         return "unknown"
 
 
 def _git_sha() -> str:
     try:
-        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip()
     except Exception:
         return "unknown"
 

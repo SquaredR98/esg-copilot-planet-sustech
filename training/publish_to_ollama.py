@@ -18,6 +18,7 @@ VERIFY ON THE GPU PC: the Ollama base must be the same model as the one trained
 top of it, which matches how QLoRA trained it, but compare scores against the HF
 model once and note any gap in TRAINING.md.
 """
+
 import argparse
 import hashlib
 import subprocess
@@ -39,21 +40,47 @@ def main() -> None:
     ap.add_argument("--name", required=True)
     ap.add_argument("--base-ollama", required=True)
     ap.add_argument("--base-hf", required=True)
-    ap.add_argument("--llama-cpp", required=True, type=Path, help="path to a llama.cpp checkout")
-    ap.add_argument("--expected-sha256", help="adapter.gguf checksum from the registry, if already recorded")
+    ap.add_argument(
+        "--llama-cpp",
+        required=True,
+        type=Path,
+        help="path to a llama.cpp checkout",
+    )
+    ap.add_argument(
+        "--expected-sha256",
+        help="adapter.gguf checksum from the registry, if already recorded",
+    )
     a = ap.parse_args()
 
     gguf = a.adapter / "adapter.gguf"
     if not gguf.exists():
-        subprocess.run([sys.executable, str(a.llama_cpp / "convert_lora_to_gguf.py"), str(a.adapter),
-                        "--base-model-id", a.base_hf, "--outfile", str(gguf)], check=True)
+        subprocess.run(
+            [
+                sys.executable,
+                str(a.llama_cpp / "convert_lora_to_gguf.py"),
+                str(a.adapter),
+                "--base-model-id",
+                a.base_hf,
+                "--outfile",
+                str(gguf),
+            ],
+            check=True,
+        )
 
     digest = sha256(gguf)
     if a.expected_sha256 and digest != a.expected_sha256:
-        sys.exit(f"checksum mismatch: {digest} != {a.expected_sha256} — refusing to publish")
+        sys.exit(
+            f"checksum mismatch: {digest} != {a.expected_sha256} — refusing to publish"
+        )
 
-    (a.adapter / "Modelfile").write_text(f"FROM {a.base_ollama}\nADAPTER ./adapter.gguf\n")
-    subprocess.run(["ollama", "create", a.name, "-f", "Modelfile"], cwd=a.adapter, check=True)
+    (a.adapter / "Modelfile").write_text(
+        f"FROM {a.base_ollama}\nADAPTER ./adapter.gguf\n"
+    )
+    subprocess.run(
+        ["ollama", "create", a.name, "-f", "Modelfile"],
+        cwd=a.adapter,
+        check=True,
+    )
     print(f"created ollama model {a.name}  adapter sha256={digest}")
 
 

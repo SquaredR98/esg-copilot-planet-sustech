@@ -4,5 +4,7 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/db/schema.ts',
   out: './drizzle',
-  dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://esg:esg@localhost:5434/esg' },
+  dbCredentials: {
+    url: process.env.DATABASE_URL ?? 'postgres://esg:esg@localhost:5434/esg',
+  },
 });

@@ -8,7 +8,15 @@
  *  - streaming (SSE): stream the answer text, then send verified sources at the end
  *  - sentence-level removal/marking of statements whose citation failed verification
  */
-import { buildMessages, chat, LLMUnavailable, quoteInPassage, type ChatAnswer, type ChatMsg, type Source } from '@esg/shared';
+import {
+  buildMessages,
+  chat,
+  LLMUnavailable,
+  quoteInPassage,
+  type ChatAnswer,
+  type ChatMsg,
+  type Source,
+} from '@esg/shared';
 import type { Principal } from '../auth.js';
 import { search, type Hit } from '../search.js';
 
@@ -26,30 +34,58 @@ interface Args {
 }
 
 export async function answer(a: Args): Promise<ChatAnswer> {
-  const base = { modelVersion: a.modelVersion, requestId: a.requestId, sources: [] as Source[], helperCalls: [] };
-  const hits = (await search(a.principal, a.question)).filter((h) => h.score >= MIN_RELEVANCE);
-  if (hits.length === 0) return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
+  const base = {
+    modelVersion: a.modelVersion,
+    requestId: a.requestId,
+    sources: [] as Source[],
+    helperCalls: [],
+  };
+  const hits = (await search(a.principal, a.question)).filter(
+    (h) => h.score >= MIN_RELEVANCE,
+  );
+  if (hits.length === 0)
+    return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
 
   const ctx = hits.map((h) => ({
-    file: h.file.fileName, page: h.passage.pageStart, sheet: h.passage.sheet, rows: h.passage.rows, text: h.passage.text,
+    file: h.file.fileName,
+    page: h.passage.pageStart,
+    sheet: h.passage.sheet,
+    rows: h.passage.rows,
+    text: h.passage.text,
   }));
 
   let raw: string;
   try {
-    raw = (await chat(buildMessages(a.question, ctx, a.history), a.modelName)).trim();
+    raw = (
+      await chat(buildMessages(a.question, ctx, a.history), a.modelName)
+    ).trim();
   } catch (e) {
     if (!(e instanceof LLMUnavailable)) throw e;
     // Degraded mode: AI down -> still return the most relevant passages, clearly labelled.
     return {
-      ...base, status: 'partial', answer: 'The AI is unavailable right now. These passages look relevant:',
-      sources: hits.slice(0, 3).map((h, i) => toSource(i + 1, h, h.passage.text.slice(0, 200), true)),
+      ...base,
+      status: 'partial',
+      answer: 'The AI is unavailable right now. These passages look relevant:',
+      sources: hits
+        .slice(0, 3)
+        .map((h, i) => toSource(i + 1, h, h.passage.text.slice(0, 200), true)),
     };
   }
 
-  if (raw.startsWith('NOT_FOUND')) return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
-  if (raw.startsWith('CLARIFY:')) return { ...base, answer: raw.slice(8).trim(), status: 'needs_clarification' };
+  if (raw.startsWith('NOT_FOUND'))
+    return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
+  if (raw.startsWith('CLARIFY:'))
+    return {
+      ...base,
+      answer: raw.slice(8).trim(),
+      status: 'needs_clarification',
+    };
   if (raw.startsWith('OFF_TOPIC')) {
-    return { ...base, answer: "I can only help with ESG and your organisation's documents.", status: 'refused' };
+    return {
+      ...base,
+      answer: "I can only help with ESG and your organisation's documents.",
+      status: 'refused',
+    };
   }
 
   const [body = '', quoteBlock = ''] = raw.split('QUOTES:');
@@ -57,12 +93,18 @@ export async function answer(a: Args): Promise<ChatAnswer> {
   for (const m of quoteBlock.matchAll(QUOTE_LINE)) {
     const n = Number(m[1]);
     const hit = hits[n - 1];
-    if (hit) sources.push(toSource(n, hit, m[2]!, quoteInPassage(m[2]!, hit.passage.text)));
+    if (hit)
+      sources.push(
+        toSource(n, hit, m[2]!, quoteInPassage(m[2]!, hit.passage.text)),
+      );
   }
 
   const verified = new Set(sources.filter((s) => s.checked).map((s) => s.id));
-  if (verified.size === 0) return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
-  const cited = new Set([...body.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+  if (verified.size === 0)
+    return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
+  const cited = new Set(
+    [...body.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
+  );
   const allCitedVerified = [...cited].every((n) => verified.has(n));
 
   return {
@@ -74,10 +116,19 @@ export async function answer(a: Args): Promise<ChatAnswer> {
 }
 
 function toSource(n: number, h: Hit, quote: string, checked: boolean): Source {
-  const loc = h.passage.pageStart != null ? `?page=${h.passage.pageStart}` : `?sheet=${h.passage.sheet}&row=${h.passage.rows}`;
+  const loc =
+    h.passage.pageStart != null
+      ? `?page=${h.passage.pageStart}`
+      : `?sheet=${h.passage.sheet}&row=${h.passage.rows}`;
   return {
-    id: n, file: h.file.fileName, fileSha256: h.file.sha256.slice(0, 12),
-    page: h.passage.pageStart, sheet: h.passage.sheet, rows: h.passage.rows,
-    quote, openUrl: `/api/files/${h.file.id}/view${loc}`, checked,
+    id: n,
+    file: h.file.fileName,
+    fileSha256: h.file.sha256.slice(0, 12),
+    page: h.passage.pageStart,
+    sheet: h.passage.sheet,
+    rows: h.passage.rows,
+    quote,
+    openUrl: `/api/files/${h.file.id}/view${loc}`,
+    checked,
   };
 }

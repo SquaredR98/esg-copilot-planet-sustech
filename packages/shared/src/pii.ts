@@ -12,18 +12,37 @@ const NUMBER_END = String.raw`(?![\w.,]?\d)`; // don't stop in the middle of a l
 const PATTERNS: [kind: string, re: RegExp][] = [
   ['EMAIL', /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g],
   // 1. international format: +31(0) 20 531 00 00, +91 98765 43210
-  ['PHONE', new RegExp(String.raw`(?<![\w+])\+\d[\d\s().-]{6,18}\d` + NUMBER_END, 'g')],
+  [
+    'PHONE',
+    new RegExp(String.raw`(?<![\w+])\+\d[\d\s().-]{6,18}\d` + NUMBER_END, 'g'),
+  ],
   // 2. after a label: "Ph: 022 2659 8100", "Mobile - 98765 43210" (only the number is replaced)
-  ['PHONE', new RegExp(String.raw`(?<=\b(?:tel(?:ephone)?|phone|ph|mob(?:ile)?|cell|fax)\.?\s*(?:no\.?|number)?\s*[:.-]?\s*)`
-    + String.raw`\(?\d[\d\s().-]{6,18}\d` + NUMBER_END, 'gi')],
+  [
+    'PHONE',
+    new RegExp(
+      String.raw`(?<=\b(?:tel(?:ephone)?|phone|ph|mob(?:ile)?|cell|fax)\.?\s*(?:no\.?|number)?\s*[:.-]?\s*)` +
+        String.raw`\(?\d[\d\s().-]{6,18}\d` +
+        NUMBER_END,
+      'gi',
+    ),
+  ],
   // 3. bare Indian mobile: 10 digits starting 6-9, optionally split 5+5
-  ['PHONE', new RegExp(String.raw`(?<![\w.,+-])[6-9]\d{4}[\s-]?\d{5}` + NUMBER_END, 'g')],
+  [
+    'PHONE',
+    new RegExp(
+      String.raw`(?<![\w.,+-])[6-9]\d{4}[\s-]?\d{5}` + NUMBER_END,
+      'g',
+    ),
+  ],
   ['API_KEY', /\b(?:sk|pk|api|key|token)[-_][A-Za-z0-9_-]{16,}\b/gi],
   ['AWS_KEY', /\bAKIA[0-9A-Z]{16}\b/g],
   ['PAN', /\b[A-Z]{5}\d{4}[A-Z]\b/g],
 ];
 
-export function maskPii(text: string): { text: string; counts: Record<string, number> } {
+export function maskPii(text: string): {
+  text: string;
+  counts: Record<string, number>;
+} {
   const counts: Record<string, number> = {};
   let out = text;
   for (const [kind, re] of PATTERNS) {

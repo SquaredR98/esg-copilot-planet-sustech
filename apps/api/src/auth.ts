@@ -17,13 +17,23 @@ export interface Principal {
   accessGroups: string[];
 }
 
-interface Claims { sub: string; cid: string; role: Principal['role']; groups: string[] }
+interface Claims {
+  sub: string;
+  cid: string;
+  role: Principal['role'];
+  groups: string[];
+}
 
 declare module '@fastify/jwt' {
-  interface FastifyJWT { payload: Claims; user: Claims }
+  interface FastifyJWT {
+    payload: Claims;
+    user: Claims;
+  }
 }
 declare module 'fastify' {
-  interface FastifyRequest { principal: Principal }
+  interface FastifyRequest {
+    principal: Principal;
+  }
   interface FastifyInstance {
     authenticate: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
     requireAdmin: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
@@ -31,23 +41,51 @@ declare module 'fastify' {
 }
 
 export const authPlugin = fp(async (app: FastifyInstance) => {
-  await app.register(jwt, { secret: env().JWT_SECRET, sign: { expiresIn: '1h' } });
-
-  app.decorate('authenticate', async (req: FastifyRequest, reply: FastifyReply) => {
-    try {
-      const c = await req.jwtVerify<Claims>();
-      req.principal = { userId: c.sub, customerId: c.cid, role: c.role, accessGroups: c.groups ?? [] };
-    } catch {
-      return reply.code(401).send({ error: 'invalid token' });
-    }
+  await app.register(jwt, {
+    secret: env().JWT_SECRET,
+    sign: { expiresIn: '1h' },
   });
 
-  app.decorate('requireAdmin', async (req: FastifyRequest, reply: FastifyReply) => {
-    await app.authenticate(req, reply);
-    if (!reply.sent && req.principal.role !== 'admin') return reply.code(403).send({ error: 'admin only' });
-  });
+  app.decorate(
+    'authenticate',
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const c = await req.jwtVerify<Claims>();
+        req.principal = {
+          userId: c.sub,
+          customerId: c.cid,
+          role: c.role,
+          accessGroups: c.groups ?? [],
+        };
+      } catch {
+        return reply.code(401).send({ error: 'invalid token' });
+      }
+    },
+  );
+
+  app.decorate(
+    'requireAdmin',
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      await app.authenticate(req, reply);
+      if (!reply.sent && req.principal.role !== 'admin')
+        return reply.code(403).send({ error: 'admin only' });
+    },
+  );
 });
 
-export function issueToken(app: FastifyInstance, u: { id: string; customerId: string; role: Principal['role']; accessGroups: string[] }) {
-  return app.jwt.sign({ sub: u.id, cid: u.customerId, role: u.role, groups: u.accessGroups });
+export function issueToken(
+  app: FastifyInstance,
+  u: {
+    id: string;
+    customerId: string;
+    role: Principal['role'];
+    accessGroups: string[];
+  },
+) {
+  return app.jwt.sign({
+    sub: u.id,
+    cid: u.customerId,
+    role: u.role,
+    groups: u.accessGroups,
+  });
 }

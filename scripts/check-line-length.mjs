@@ -11,8 +11,11 @@ const EXTENSIONS = /\.(ts|tsx|js|mjs|cjs|py|json|ya?ml|css|html)$/;
 const SKIP = /(^|\/)(pnpm-lock\.yaml|package\.json|tsconfig[^/]*\.json)$/;
 const ALLOWED = /https?:\/\/\S{40,}/; // a long URL can't be wrapped
 
-const files = execFileSync('git', ['ls-files', '--cached', '--others',
-  '--exclude-standard'], { encoding: 'utf8' })
+const files = execFileSync(
+  'git',
+  ['ls-files', '--cached', '--others', '--exclude-standard'],
+  { encoding: 'utf8' },
+)
   .split('\n')
   .filter((f) => EXTENSIONS.test(f) && !SKIP.test(f));
 

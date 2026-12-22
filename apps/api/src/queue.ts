@@ -13,7 +13,11 @@ export async function queue(): Promise<PgBoss> {
     await boss.start();
     for (const name of Object.values(QUEUES)) {
       await boss.createQueue(`${name}-dead`);
-      await boss.createQueue(name, { retryLimit: 3, retryBackoff: true, deadLetter: `${name}-dead` });
+      await boss.createQueue(name, {
+        retryLimit: 3,
+        retryBackoff: true,
+        deadLetter: `${name}-dead`,
+      });
     }
   }
   return boss;

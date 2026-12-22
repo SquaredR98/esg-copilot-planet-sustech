@@ -24,11 +24,23 @@ export function stripHeadersFooters(units: Unit[], minShare = 0.5): Unit[] {
   if (pages.length < 4) return units;
   const counts = new Map<string, number>();
   for (const u of pages) {
-    const lines = u.text.split('\n').map((l) => l.trim()).filter(Boolean);
-    for (const l of new Set([...lines.slice(0, 2), ...lines.slice(-2)].map(shape))) counts.set(l, (counts.get(l) ?? 0) + 1);
+    const lines = u.text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (const l of new Set(
+      [...lines.slice(0, 2), ...lines.slice(-2)].map(shape),
+    ))
+      counts.set(l, (counts.get(l) ?? 0) + 1);
   }
-  const boiler = new Set([...counts].filter(([, n]) => n / pages.length >= minShare).map(([l]) => l));
-  for (const u of pages) u.text = u.text.split('\n').filter((l) => !boiler.has(shape(l))).join('\n');
+  const boiler = new Set(
+    [...counts].filter(([, n]) => n / pages.length >= minShare).map(([l]) => l),
+  );
+  for (const u of pages)
+    u.text = u.text
+      .split('\n')
+      .filter((l) => !boiler.has(shape(l)))
+      .join('\n');
   return units;
 }
 

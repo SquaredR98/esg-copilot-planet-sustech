@@ -23,7 +23,13 @@ export const HelperCall = z.object({
 /** Mirrors assignment section 3.9 */
 export const ChatAnswer = z.object({
   answer: z.string(),
-  status: z.enum(['answered', 'partial', 'not_found', 'needs_clarification', 'refused']),
+  status: z.enum([
+    'answered',
+    'partial',
+    'not_found',
+    'needs_clarification',
+    'refused',
+  ]),
   modelVersion: z.string(),
   sources: z.array(Source),
   helperCalls: z.array(HelperCall),

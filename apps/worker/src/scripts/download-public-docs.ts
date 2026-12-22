@@ -13,19 +13,29 @@ import path from 'node:path';
 const OUT = path.resolve(import.meta.dirname, '../../../../data/public');
 
 const DIRECT: Record<string, string> = {
-  'BRSR_Annexure_I_Format.pdf': 'https://www.sebi.gov.in/sebi_data/commondocs/may-2021/Business%20responsibility%20and%20sustainability%20reporting%20by%20listed%20entitiesAnnexure1_p.PDF',
-  'BRSR_Annexure_II_Guidance.pdf': 'https://www.sebi.gov.in/sebi_data/commondocs/may-2021/Business%20responsibility%20and%20sustainability%20reporting%20by%20listed%20entitiesAnnexure2_p.PDF',
-  'BRSR_Core_Format_2023.pdf': 'https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf',
-  'GRI_BRSR_Linkage.pdf': 'https://globalreporting.org/media/ioqnxtmx/sebi_brsb_gri_linkage_doc.pdf',
+  'BRSR_Annexure_I_Format.pdf':
+    'https://www.sebi.gov.in/sebi_data/commondocs/may-2021/Business%20responsibility%20and%20sustainability%20reporting%20by%20listed%20entitiesAnnexure1_p.PDF',
+  'BRSR_Annexure_II_Guidance.pdf':
+    'https://www.sebi.gov.in/sebi_data/commondocs/may-2021/Business%20responsibility%20and%20sustainability%20reporting%20by%20listed%20entitiesAnnexure2_p.PDF',
+  'BRSR_Core_Format_2023.pdf':
+    'https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf',
+  'GRI_BRSR_Linkage.pdf':
+    'https://globalreporting.org/media/ioqnxtmx/sebi_brsb_gri_linkage_doc.pdf',
 };
 
 const MANUAL: Record<string, string> = {
-  'GHG_Protocol_Corporate_Standard.pdf': 'https://ghgprotocol.org/corporate-standard',
-  'GHG_Protocol_Scope2_Guidance.pdf': 'https://ghgprotocol.org/scope-2-guidance',
-  'GRI_305_Emissions_2016.pdf': 'https://www.globalreporting.org/publications/documents/english/gri-305-emissions-2016/',
-  'EPA_Emission_Factors_Hub.xlsx': 'https://www.epa.gov/climateleadership/ghg-emission-factors-hub',
-  'UK_Conversion_Factors_Condensed.xlsx': 'https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting',
-  'CEA_CO2_Baseline_Database.pdf': 'https://cea.nic.in/cdm-co2-baseline-database/?lang=en',
+  'GHG_Protocol_Corporate_Standard.pdf':
+    'https://ghgprotocol.org/corporate-standard',
+  'GHG_Protocol_Scope2_Guidance.pdf':
+    'https://ghgprotocol.org/scope-2-guidance',
+  'GRI_305_Emissions_2016.pdf':
+    'https://www.globalreporting.org/publications/documents/english/gri-305-emissions-2016/',
+  'EPA_Emission_Factors_Hub.xlsx':
+    'https://www.epa.gov/climateleadership/ghg-emission-factors-hub',
+  'UK_Conversion_Factors_Condensed.xlsx':
+    'https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting',
+  'CEA_CO2_Baseline_Database.pdf':
+    'https://cea.nic.in/cdm-co2-baseline-database/?lang=en',
 };
 
 await mkdir(OUT, { recursive: true });
@@ -33,18 +43,28 @@ for (const [name, url] of Object.entries(DIRECT)) {
   const dest = path.join(OUT, name);
   if (existsSync(dest)) continue;
   console.log(`downloading ${name} ...`);
-  const res = await fetch(url, { headers: { 'User-Agent': 'esg-copilot-kb-builder' } });
-  if (!res.ok) { console.error(`  failed: ${res.status}`); continue; }
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'esg-copilot-kb-builder' },
+  });
+  if (!res.ok) {
+    console.error(`  failed: ${res.status}`);
+    continue;
+  }
   await writeFile(dest, Buffer.from(await res.arrayBuffer()));
 }
 
 console.log('\nDownload these manually into data/public/:');
-for (const [name, url] of Object.entries(MANUAL)) console.log(`  ${name.padEnd(40)} ${url}`);
+for (const [name, url] of Object.entries(MANUAL))
+  console.log(`  ${name.padEnd(40)} ${url}`);
 
 console.log('\n| File | sha256 | size |\n|---|---|---|');
 for (const name of (await readdir(OUT)).sort()) {
   if (name === '.gitkeep') continue;
   const full = path.join(OUT, name);
-  const sha = createHash('sha256').update(await readFile(full)).digest('hex');
-  console.log(`| ${name} | \`${sha.slice(0, 16)}\` | ${Math.round((await stat(full)).size / 1024)} KB |`);
+  const sha = createHash('sha256')
+    .update(await readFile(full))
+    .digest('hex');
+  console.log(
+    `| ${name} | \`${sha.slice(0, 16)}\` | ${Math.round((await stat(full)).size / 1024)} KB |`,
+  );
 }

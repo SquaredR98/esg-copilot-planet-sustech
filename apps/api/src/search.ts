@@ -9,7 +9,10 @@ import type { Principal } from './auth.js';
 
 export function visiblePassages(p: Principal) {
   return and(
-    or(eq(passage.customerId, p.customerId), eq(passage.customerId, env().SHARED_CUSTOMER_ID)),
+    or(
+      eq(passage.customerId, p.customerId),
+      eq(passage.customerId, env().SHARED_CUSTOMER_ID),
+    ),
     inArray(passage.accessGroup, [...p.accessGroups, 'public']),
   );
 }

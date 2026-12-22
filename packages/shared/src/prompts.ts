@@ -25,20 +25,32 @@ export interface PromptPassage {
   text: string;
 }
 
-export type ChatMsg = { role: 'system' | 'user' | 'assistant'; content: string };
+export type ChatMsg = {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+};
 
 export function formatSources(passages: PromptPassage[]): string {
   const blocks = passages.map((p, i) => {
-    const loc = p.page != null ? `page ${p.page}` : `sheet ${p.sheet} row ${p.rows}`;
+    const loc =
+      p.page != null ? `page ${p.page}` : `sheet ${p.sheet} row ${p.rows}`;
     return `<source id="${i + 1}" file="${p.file}" location="${loc}">\n${p.text}\n</source>`;
   });
   return `<sources>\n${blocks.join('\n')}\n</sources>`;
 }
 
-export function buildMessages(question: string, passages: PromptPassage[], history: ChatMsg[] = [],
-  calculation?: string): ChatMsg[] {
+export function buildMessages(
+  question: string,
+  passages: PromptPassage[],
+  history: ChatMsg[] = [],
+  calculation?: string,
+): ChatMsg[] {
   let user = formatSources(passages);
   if (calculation) user += `\n<calculation>\n${calculation}\n</calculation>`;
   user += `\n\nQuestion: ${question}`;
-  return [{ role: 'system', content: SYSTEM_PROMPT }, ...history.slice(-6), { role: 'user', content: user }];
+  return [
+    { role: 'system', content: SYSTEM_PROMPT },
+    ...history.slice(-6),
+    { role: 'user', content: user },
+  ];
 }

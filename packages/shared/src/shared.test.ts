@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { computeEmissions, FactorNotFound, loadFactors, lookupFactor, percentChange, UnitMismatch } from './calc.js';
+import {
+  computeEmissions,
+  FactorNotFound,
+  loadFactors,
+  lookupFactor,
+  percentChange,
+  UnitMismatch,
+} from './calc.js';
 import { maskPii } from './pii.js';
 import { quoteInPassage } from './verify.js';
 
@@ -7,12 +14,22 @@ const factors = loadFactors();
 
 describe('calc (Rule 2)', () => {
   it('matches the assignment example: 120,000 kWh x 0.71 = 85.2 t', () => {
-    const r = computeEmissions(120_000, 'kWh', lookupFactor('GRID_ELEC', 'IN', 2025, factors));
+    const r = computeEmissions(
+      120_000,
+      'kWh',
+      lookupFactor('GRID_ELEC', 'IN', 2025, factors),
+    );
     expect(r.kgCo2e).toBe('85200');
     expect(r.tCo2e).toBe('85.200');
   });
   it('converts MWh', () => {
-    expect(computeEmissions(50, 'MWh', lookupFactor('GRID_ELEC', 'IN', 2025, factors)).tCo2e).toBe('35.500');
+    expect(
+      computeEmissions(
+        50,
+        'MWh',
+        lookupFactor('GRID_ELEC', 'IN', 2025, factors),
+      ).tCo2e,
+    ).toBe('35.500');
   });
   it('falls back to GLOBAL region', () => {
     const f = lookupFactor('DIESEL', 'IN', 2025, factors);
@@ -20,7 +37,9 @@ describe('calc (Rule 2)', () => {
     expect(computeEmissions(1000, 'litres', f).tCo2e).toBe('2.680');
   });
   it('throws instead of guessing', () => {
-    expect(() => lookupFactor('GRID_ELEC', 'US', 2025, factors)).toThrow(FactorNotFound);
+    expect(() => lookupFactor('GRID_ELEC', 'US', 2025, factors)).toThrow(
+      FactorNotFound,
+    );
   });
   it('rejects unit mismatch and negatives', () => {
     const f = lookupFactor('DIESEL', null, 2025, factors);
@@ -32,7 +51,9 @@ describe('calc (Rule 2)', () => {
 
 describe('pii masking', () => {
   it('masks email and phone', () => {
-    const r = maskPii('Contact Ramesh at ramesh.k@vendor.com or +91 98765 43210.');
+    const r = maskPii(
+      'Contact Ramesh at ramesh.k@vendor.com or +91 98765 43210.',
+    );
     expect(r.text).not.toContain('ramesh.k@vendor.com');
     expect(r.text).not.toContain('98765');
     expect(r.counts).toEqual({ EMAIL: 1, PHONE: 1 });
@@ -43,11 +64,13 @@ describe('pii masking', () => {
     expect(r.counts).toEqual({});
   });
   it('leaves GRI disclosure codes alone (real false positive from GRI_BRSR_Linkage.pdf p.17)', () => {
-    const s = 'GRI 413: Local Communities 2016 413-1-a-viii; GRI 2: General Disclosures 2021 Disclosure 2-25-b';
+    const s =
+      'GRI 413: Local Communities 2016 413-1-a-viii; GRI 2: General Disclosures 2021 Disclosure 2-25-b';
     expect(maskPii(s)).toEqual({ text: s, counts: {} });
   });
   it('leaves other number runs alone', () => {
-    const s = 'Reporting years 2024 2025 1200 45; disclosures 305-1, 305-2; total 1,98,76,543 kWh.';
+    const s =
+      'Reporting years 2024 2025 1200 45; disclosures 305-1, 305-2; total 1,98,76,543 kWh.';
     expect(maskPii(s)).toEqual({ text: s, counts: {} });
   });
   it('masks an international number (real case from GRI_BRSR_Linkage.pdf p.123)', () => {
@@ -57,19 +80,31 @@ describe('pii masking', () => {
   });
   it('masks a labelled number without +, keeping the label', () => {
     expect(maskPii('Ph: 022 2659 8100').text).toBe('Ph: [PHONE]');
-    expect(maskPii('Mobile No. - 98765 43210').text).toBe('Mobile No. - [PHONE]');
+    expect(maskPii('Mobile No. - 98765 43210').text).toBe(
+      'Mobile No. - [PHONE]',
+    );
   });
   it('masks a bare 10-digit Indian mobile', () => {
-    expect(maskPii('Call 9876543210 or 98765-43210 today').text).toBe('Call [PHONE] or [PHONE] today');
+    expect(maskPii('Call 9876543210 or 98765-43210 today').text).toBe(
+      'Call [PHONE] or [PHONE] today',
+    );
   });
 });
 
 describe('quote verification (Rule 1)', () => {
-  const passage = 'Scope 2 accounts for GHG emissions from the gener-\nation of purchased electricity consumed by the company.';
+  const passage =
+    'Scope 2 accounts for GHG emissions from the gener-\nation of purchased electricity consumed by the company.';
   it('accepts exact quote across a PDF line break', () => {
-    expect(quoteInPassage('emissions from the generation of purchased electricity', passage)).toBe(true);
+    expect(
+      quoteInPassage(
+        'emissions from the generation of purchased electricity',
+        passage,
+      ),
+    ).toBe(true);
   });
   it('rejects a fabricated quote', () => {
-    expect(quoteInPassage('Scope 2 includes all supplier emissions', passage)).toBe(false);
+    expect(
+      quoteInPassage('Scope 2 includes all supplier emissions', passage),
+    ).toBe(false);
   });
 });

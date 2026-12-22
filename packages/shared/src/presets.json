@@ -2,14 +2,26 @@
   "_comment": "Single source of truth for training presets, read by the Node API (estimates) and the Python trainer. Sized for an 8 GB RTX 3060 Ti with Qwen2.5-1.5B-Instruct in 4-bit.",
   "presets": {
     "quick": {
-      "lora_r": 8, "lora_alpha": 16, "lora_dropout": 0.05,
-      "learning_rate": 0.0002, "epochs": 1, "max_seq_len": 1536,
-      "batch_size": 1, "grad_accum": 16, "max_examples": 1500
+      "lora_r": 8,
+      "lora_alpha": 16,
+      "lora_dropout": 0.05,
+      "learning_rate": 0.0002,
+      "epochs": 1,
+      "max_seq_len": 1536,
+      "batch_size": 1,
+      "grad_accum": 16,
+      "max_examples": 1500
     },
     "standard": {
-      "lora_r": 16, "lora_alpha": 32, "lora_dropout": 0.05,
-      "learning_rate": 0.0001, "epochs": 2, "max_seq_len": 2048,
-      "batch_size": 1, "grad_accum": 16, "max_examples": 6000
+      "lora_r": 16,
+      "lora_alpha": 32,
+      "lora_dropout": 0.05,
+      "learning_rate": 0.0001,
+      "epochs": 2,
+      "max_seq_len": 2048,
+      "batch_size": 1,
+      "grad_accum": 16,
+      "max_examples": 6000
     }
   },
   "_throughput_comment": "examples/second — rough guesses; replace with measured values from real runs (TRAINING.md)",

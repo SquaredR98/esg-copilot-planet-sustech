@@ -13,23 +13,49 @@ const QUESTIONS = [
 
 export const options = {
   scenarios: {
-    chat: { executor: 'ramping-vus', stages: [{ duration: '30s', target: 5 }, { duration: '1m', target: 20 }, { duration: '30s', target: 0 }] },
+    chat: {
+      executor: 'ramping-vus',
+      stages: [
+        { duration: '30s', target: 5 },
+        { duration: '1m', target: 20 },
+        { duration: '30s', target: 0 },
+      ],
+    },
   },
-  thresholds: { http_req_failed: ['rate<0.01'], 'http_req_duration{name:ask}': ['p(95)<10000'] },
+  thresholds: {
+    http_req_failed: ['rate<0.01'],
+    'http_req_duration{name:ask}': ['p(95)<10000'],
+  },
 };
 
 export function setup() {
-  const r = http.post(`${API}/api/auth/dev-login`, JSON.stringify({ email: 'analyst@org01.test' }),
-    { headers: { 'Content-Type': 'application/json' } });
+  const r = http.post(
+    `${API}/api/auth/dev-login`,
+    JSON.stringify({ email: 'analyst@org01.test' }),
+    { headers: { 'Content-Type': 'application/json' } },
+  );
   return { token: r.json('accessToken') };
 }
 
 export default function ({ token }) {
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  const conv = http.post(`${API}/api/conversations`, '{}', { headers, tags: { name: 'new-conversation' } });
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  const conv = http.post(`${API}/api/conversations`, '{}', {
+    headers,
+    tags: { name: 'new-conversation' },
+  });
   const id = conv.json('conversationId');
   const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-  const res = http.post(`${API}/api/conversations/${id}/messages`, JSON.stringify({ question: q }), { headers, tags: { name: 'ask' } });
-  check(res, { 'status 200': (r) => r.status === 200, 'has status field': (r) => !!r.json('status') });
+  const res = http.post(
+    `${API}/api/conversations/${id}/messages`,
+    JSON.stringify({ question: q }),
+    { headers, tags: { name: 'ask' } },
+  );
+  check(res, {
+    'status 200': (r) => r.status === 200,
+    'has status field': (r) => !!r.json('status'),
+  });
   sleep(1);
 }

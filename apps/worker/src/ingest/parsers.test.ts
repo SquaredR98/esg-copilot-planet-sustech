@@ -19,8 +19,16 @@ describe('parseFile', () => {
 
     const r = await parseFile(file);
     expect(r.units).toEqual([
-      { text: 'facility: Pune Plant; electricity_kwh: 120000', sheet: 'FY2025-26', row: 2 },
-      { text: 'facility: Chennai Office; electricity_kwh: 8000', sheet: 'FY2025-26', row: 3 },
+      {
+        text: 'facility: Pune Plant; electricity_kwh: 120000',
+        sheet: 'FY2025-26',
+        row: 2,
+      },
+      {
+        text: 'facility: Chennai Office; electricity_kwh: 8000',
+        sheet: 'FY2025-26',
+        row: 3,
+      },
     ]);
   });
 
@@ -29,19 +37,27 @@ describe('parseFile', () => {
     const file = path.join(dir, 'f.csv');
     await writeFile(file, 'factor_code,value\nDIESEL,2.68\n');
     const r = await parseFile(file);
-    expect(r.units[0]).toMatchObject({ text: 'factor_code: DIESEL; value: 2.68', row: 2 });
+    expect(r.units[0]).toMatchObject({
+      text: 'factor_code: DIESEL; value: 2.68',
+      row: 2,
+    });
   });
 });
 
 describe('cleaning', () => {
   it('removes repeated headers/footers but keeps body text', () => {
-    const units = [1, 2, 3, 4].map((p) => ({ text: `ACME ESG Report\nBody text ${p}\nPage ${p} of 4`, page: p }));
+    const units = [1, 2, 3, 4].map((p) => ({
+      text: `ACME ESG Report\nBody text ${p}\nPage ${p} of 4`,
+      page: p,
+    }));
     const out = stripHeadersFooters(units);
     expect(out[0]!.text).toBe('Body text 1');
   });
 
   it('chunks long text without losing content', () => {
-    const text = Array.from({ length: 30 }, (_, i) => `Paragraph ${i} `.repeat(10)).join('\n\n');
+    const text = Array.from({ length: 30 }, (_, i) =>
+      `Paragraph ${i} `.repeat(10),
+    ).join('\n\n');
     const chunks = chunkUnit({ text, page: 1 });
     expect(chunks.length).toBeGreaterThan(1);
     expect(chunks.every((c) => c.length <= 1800)).toBe(true);
