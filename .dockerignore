@@ -6,5 +6,6 @@ node_modules
 data/uploads
 data/public
 artifacts
+tools
 training
 *.docx

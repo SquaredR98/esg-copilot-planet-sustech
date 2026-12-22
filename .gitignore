@@ -20,6 +20,8 @@ data/uploads/*
 !data/uploads/.gitkeep
 artifacts/
 checkpoints/
+# llama.cpp's LoRA converter (downloaded, not ours)
+tools/llama.cpp/
 *.safetensors
 *.gguf
 

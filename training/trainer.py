@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 BASE_OLLAMA = os.environ.get("BASE_MODEL", "qwen2.5:1.5b-instruct")
-LLAMA_CPP = os.environ.get("LLAMA_CPP_DIR", str(ROOT.parent / "llama.cpp"))
+LLAMA_CPP = os.environ.get("LLAMA_CPP_DIR", str(ROOT / "tools" / "llama.cpp"))
 PRESETS = json.loads((ROOT / "packages/shared/src/presets.json").read_text())
 POLL_SECONDS = 5
 
