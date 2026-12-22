@@ -153,7 +153,7 @@ def main() -> None:
         gradient_accumulation_steps=cfg["grad_accum"],
         learning_rate=cfg["learning_rate"],
         lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
+        warmup_steps=0.03,  # below 1 = a fraction: the first 3% of steps
         max_length=cfg["max_seq_len"],
         completion_only_loss=True,  # learn the answers, not the prompt/sources
         gradient_checkpointing=True,  # trade speed for memory (6GB laptop GPU)

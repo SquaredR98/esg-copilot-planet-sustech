@@ -171,8 +171,6 @@ def run_job(conn, job):
             str(adapter_dir),
             "--name",
             name,
-            "--base-ollama",
-            BASE_OLLAMA,
             "--base-hf",
             base_hf,
             "--llama-cpp",
@@ -181,7 +179,7 @@ def run_job(conn, job):
         cwd=ROOT,
         check=True,
     )
-    gguf_sha = _sha(adapter_dir / "adapter.gguf")
+    gguf_sha = _sha(adapter_dir / "model-q8_0.gguf")
 
     hours = (time.time() - t0) / 3600
     with conn.transaction():
@@ -195,7 +193,7 @@ def run_job(conn, job):
                 job_id,
                 BASE_OLLAMA,
                 dsv_id,
-                str(adapter_dir / "adapter.gguf"),
+                str(adapter_dir / "model-q8_0.gguf"),
                 gguf_sha,
             ),
         )
