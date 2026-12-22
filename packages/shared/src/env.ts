@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 const Env = z.object({
-  DATABASE_URL: z.string().default('postgres://esg:esg@localhost:5432/esg'),
+  DATABASE_URL: z.string().default('postgres://esg:esg@localhost:5434/esg'),
   JWT_SECRET: z.string().min(16),
   ENABLE_DEV_LOGIN: z.string().optional(),
   API_PORT: z.coerce.number().default(8000),
