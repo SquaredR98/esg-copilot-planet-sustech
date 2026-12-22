@@ -44,7 +44,12 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
+        <div
+          className={cn(
+            'ml-auto flex items-center gap-3',
+            'text-sm text-muted-foreground',
+          )}
+        >
           <span>
             {user.email} · {user.customerId} · {user.role}
           </span>

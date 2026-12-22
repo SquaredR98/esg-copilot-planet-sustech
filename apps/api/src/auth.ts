@@ -1,9 +1,10 @@
 /**
- * Mock login that issues real signed JWTs. In production, replace dev-login with an OIDC
- * provider (Auth0 / Keycloak / Entra ID) — the verification below stays the same.
+ * Mock login that issues real signed JWTs. In production, replace dev-login
+ * with an OIDC provider (Auth0 / Keycloak / Entra ID) — the verification below
+ * stays the same.
  *
- * Identity (customerId, role, accessGroups) ALWAYS comes from the verified token,
- * never from request bodies or query params.
+ * Identity (customerId, role, accessGroups) ALWAYS comes from the verified
+ * token, never from request bodies or query params.
  */
 import jwt from '@fastify/jwt';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

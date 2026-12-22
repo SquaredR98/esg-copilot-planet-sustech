@@ -47,7 +47,8 @@ export const fileRoutes: FastifyPluginAsyncZod = async (app) => {
             eq(dataset.customerId, p.customerId),
           ),
         );
-      if (!ds) return reply.code(404).send({ error: 'dataset not found' }); // 404 not 403: don't reveal existence
+      // 404 not 403: don't reveal that the dataset exists
+      if (!ds) return reply.code(404).send({ error: 'dataset not found' });
 
       const part = await req.file({
         limits: { fileSize: env().MAX_UPLOAD_MB * 1024 * 1024 },
@@ -81,9 +82,11 @@ export const fileRoutes: FastifyPluginAsyncZod = async (app) => {
           ),
         );
       if (existing)
-        return { fileId: existing.id, duplicate: true, jobId: null }; // identical upload does nothing
+        // identical upload does nothing
+        return { fileId: existing.id, duplicate: true, jobId: null };
 
-      // Stored under a server-generated name; the user's file name is only metadata
+      // Stored under a server-generated name; the user's file name is only
+      // metadata
       const dest = path.join(env().UPLOAD_DIR, p.customerId, `${sha256}${ext}`);
       await mkdir(path.dirname(dest), { recursive: true });
       await writeFile(dest, data);

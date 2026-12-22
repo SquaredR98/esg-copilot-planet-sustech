@@ -1,8 +1,8 @@
 /**
  * Seed demo customers, users and the shared base model version.
  * Two customers so the isolation tests have something to isolate:
- *   org01: admin@org01.test (admin; all_staff + finance), analyst@org01.test (analyst; all_staff)
- *   org02: admin@org02.test (admin; all_staff)
+ *   org01: admin@org01.test (admin; all_staff + finance), analyst@org01.test
+ *   (analyst; all_staff) org02: admin@org02.test (admin; all_staff)
  */
 import { env } from '@esg/shared';
 import { appUser, customer, db, modelVersion } from '@esg/shared/db';

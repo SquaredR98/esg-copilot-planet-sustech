@@ -18,7 +18,10 @@ import {
 import type { Principal } from '../auth.js';
 import { answer } from '../chat/pipeline.js';
 
-/** Requested version, else the customer's latest published, else the shared domain model. */
+/**
+ * Requested version, else the customer's latest published, else the shared
+ * domain model.
+ */
 async function resolveVersion(p: Principal, versionId?: string) {
   const owners = [p.customerId, env().SHARED_CUSTOMER_ID];
   const rows = await db()
@@ -113,7 +116,8 @@ export const chatRoutes: FastifyPluginAsyncZod = async (app) => {
         question: req.body.question,
         history,
         requestId: req.id,
-        modelName: mv.addonUri ? mv.id : mv.baseModel, // customer versions are Ollama models named by version id
+        // customer versions are Ollama models named by version id
+        modelName: mv.addonUri ? mv.id : mv.baseModel,
         modelVersion: mv.id,
       });
 

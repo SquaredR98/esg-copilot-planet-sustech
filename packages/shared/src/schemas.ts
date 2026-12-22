@@ -1,4 +1,7 @@
-/** API request/response shapes (Zod). Used by the API for validation + OpenAPI, and by the web app for types. */
+/**
+ * API request/response shapes (Zod). Used by the API for validation + OpenAPI,
+ * and by the web app for types.
+ */
 import { z } from 'zod';
 
 export const Source = z.object({
@@ -55,7 +58,8 @@ export const ExamplePatch = z.object({
 });
 
 export const PublishRequest = z.object({
-  overrideReason: z.string().min(5).optional(), // required when the quality gate fails
+  // required when the quality gate fails
+  overrideReason: z.string().min(5).optional(),
 });
 
 export const FeedbackRequest = z.object({

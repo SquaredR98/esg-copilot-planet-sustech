@@ -1,6 +1,6 @@
 /**
- * Rule 2: code does the maths. The LLM may explain these results but never produces a number.
- * decimal.js avoids float surprises (0.1 + 0.2 !== 0.3).
+ * Rule 2: code does the maths. The LLM may explain these results but never
+ * produces a number. decimal.js avoids float surprises (0.1 + 0.2 !== 0.3).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

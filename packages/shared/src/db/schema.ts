@@ -1,7 +1,8 @@
 /**
- * Data model (assignment section 3.7) + customer/user and audit log.
- * Every customer-owned table carries customer_id; every query must filter on it.
- * The background job queue is pg-boss, which creates its own tables (schema "pgboss").
+ * Data model (assignment section 3.7) + customer/user and audit log. Every
+ * customer-owned table carries customer_id; every query must filter on it. The
+ * background job queue is pg-boss, which creates its own tables (schema
+ * "pgboss").
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -25,7 +26,7 @@ const id = (prefix: string) => () =>
 const createdAt = () =>
   timestamp('created_at', { withTimezone: true }).defaultNow().notNull();
 
-// --- Tenancy & users -----------------------------------------------------------
+// --- Tenancy & users ---------------------------------------------------------
 
 export const customer = pgTable('customer', {
   id: text('id').primaryKey(),
@@ -49,7 +50,7 @@ export const appUser = pgTable('app_user', {
   createdAt: createdAt(),
 });
 
-// --- Data ----------------------------------------------------------------------
+// --- Data --------------------------------------------------------------------
 
 export const dataset = pgTable(
   'dataset',
@@ -115,7 +116,8 @@ export const passage = pgTable(
     fileId: text('file_id')
       .notNull()
       .references(() => sourceFile.id),
-    customerId: text('customer_id').notNull(), // denormalised so search can filter without a join
+    // denormalised so search can filter without a join
+    customerId: text('customer_id').notNull(),
     accessGroup: text('access_group').default('all_staff').notNull(),
     pageStart: integer('page_start'),
     pageEnd: integer('page_end'),
@@ -163,8 +165,9 @@ export const trainingExample = pgTable(
       .default('train')
       .notNull(),
     /**
-     * The example rendered with the PRODUCTION prompt (system rules + <sources> + question), built by
-     * Node from prompts.ts. The Python trainer uses it as-is, so the prompt is defined in one place.
+     * The example rendered with the PRODUCTION prompt (system rules + <sources>
+     * + question), built by Node from prompts.ts. The Python trainer uses it
+     * as-is, so the prompt is defined in one place.
      */
     prompt: jsonb('prompt').$type<{ role: string; content: string }[]>(),
     createdAt: createdAt(),
@@ -172,11 +175,12 @@ export const trainingExample = pgTable(
   (t) => [index().on(t.datasetVersionId), index().on(t.customerId)],
 );
 
-// --- Training & models ---------------------------------------------------------
+// --- Training & models -------------------------------------------------------
 
 /**
  * Also the contract with the Python trainer on the GPU PC: it claims rows with
- * status='queued' (FOR UPDATE SKIP LOCKED), and writes progress, loss and results back.
+ * status='queued' (FOR UPDATE SKIP LOCKED), and writes progress, loss and
+ * results back.
  */
 export const trainingJob = pgTable(
   'training_job',
@@ -186,7 +190,8 @@ export const trainingJob = pgTable(
     datasetVersionId: text('dataset_version_id')
       .notNull()
       .references(() => datasetVersion.id),
-    baseModel: text('base_model').notNull(), // Hugging Face id used for training
+    // Hugging Face id used for training
+    baseModel: text('base_model').notNull(),
     preset: text('preset', { enum: ['quick', 'standard'] }).notNull(),
     settings: jsonb('settings')
       .$type<Record<string, unknown>>()
@@ -218,7 +223,8 @@ export const trainingJob = pgTable(
 export const modelVersion = pgTable(
   'model_version',
   {
-    id: text('id').primaryKey(), // e.g. org01-esg-v3 — also the Ollama model name
+    // e.g. org01-esg-v3 — also the Ollama model name
+    id: text('id').primaryKey(),
     customerId: text('customer_id').notNull(),
     jobId: text('job_id'),
     baseModel: text('base_model').notNull(), // Ollama tag of the base
@@ -252,7 +258,7 @@ export const testRun = pgTable('test_run', {
   createdAt: createdAt(),
 });
 
-// --- Chat ----------------------------------------------------------------------
+// --- Chat --------------------------------------------------------------------
 
 export const conversation = pgTable(
   'conversation',
@@ -277,7 +283,9 @@ export const message = pgTable(
     role: text('role', { enum: ['user', 'assistant'] }).notNull(),
     content: text('content').notNull(),
     status: text('status'),
-    /** request id, model version, sources found, checks, helper calls, timings */
+    /**
+     * request id, model version, sources found, checks, helper calls, timings
+     */
     trace: jsonb('trace')
       .$type<Record<string, unknown>>()
       .default({})
@@ -314,7 +322,10 @@ export const feedback = pgTable('feedback', {
   createdAt: createdAt(),
 });
 
-/** Append-only: the app never UPDATEs or DELETEs here (enforce with a DB role in production). */
+/**
+ * Append-only: the app never UPDATEs or DELETEs here (enforce with a DB role in
+ * production).
+ */
 export const auditLog = pgTable(
   'audit_log',
   {

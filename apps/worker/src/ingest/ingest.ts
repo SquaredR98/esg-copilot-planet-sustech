@@ -1,4 +1,6 @@
-/** Ingest: file on disk -> masked, cleaned, de-duplicated, embedded passages. */
+/**
+ * Ingest: file on disk -> masked, cleaned, de-duplicated, embedded passages.
+ */
 import { eq } from 'drizzle-orm';
 import { embed, maskPii } from '@esg/shared';
 import { db, passage, sourceFile } from '@esg/shared/db';
@@ -54,7 +56,8 @@ export async function ingestFile(fileId: string) {
   }
 
   await db().transaction(async (tx) => {
-    await tx.delete(passage).where(eq(passage.fileId, file.id)); // idempotent: a retried job replaces, never duplicates
+    // idempotent: a retried job replaces, never duplicates
+    await tx.delete(passage).where(eq(passage.fileId, file.id));
     if (rows.length) await tx.insert(passage).values(rows);
     await tx
       .update(sourceFile)

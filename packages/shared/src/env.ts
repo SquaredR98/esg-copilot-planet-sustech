@@ -1,4 +1,7 @@
-/** All settings come from environment variables. No secrets in code. Fails fast on bad config. */
+/**
+ * All settings come from environment variables. No secrets in code. Fails fast
+ * on bad config.
+ */
 import { z } from 'zod';
 
 const Env = z.object({
@@ -18,7 +21,10 @@ const Env = z.object({
   EMBED_MODEL: z.string().default('nomic-embed-text'),
   EMBED_DIM: z.coerce.number().default(768),
 
-  /** The public ESG corpus belongs to this pseudo-customer: readable by all, writable by none. */
+  /**
+   * The public ESG corpus belongs to this pseudo-customer: readable by all,
+   * writable by none.
+   */
   SHARED_CUSTOMER_ID: z.string().default('shared'),
 });
 

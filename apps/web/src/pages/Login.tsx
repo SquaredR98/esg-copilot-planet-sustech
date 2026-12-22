@@ -10,7 +10,10 @@ import {
 } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth';
 
-/** Demo login: pick a seeded user. Production would redirect to an OIDC provider instead. */
+/**
+ * Demo login: pick a seeded user. Production would redirect to an OIDC provider
+ * instead.
+ */
 const DEMO_USERS = [
   { email: 'admin@org01.test', label: 'Org One — admin (All staff + Finance)' },
   { email: 'analyst@org01.test', label: 'Org One — analyst (All staff)' },

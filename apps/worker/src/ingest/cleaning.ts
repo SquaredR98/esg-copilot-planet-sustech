@@ -1,6 +1,7 @@
 /**
- * Cleaning + chunking. Strips repeated headers/footers and splits text into passages
- * that never cross a page/row boundary, so the citation location stays exact.
+ * Cleaning + chunking. Strips repeated headers/footers and splits text into
+ * passages that never cross a page/row boundary, so the citation location stays
+ * exact.
  */
 import type { Unit } from './parsers.js';
 
@@ -8,9 +9,10 @@ const TARGET_CHARS = 1200;
 const OVERLAP_CHARS = 150;
 
 /**
- * Key used to spot repeated lines. Lines must repeat exactly — except page-number lines
- * ("Page 3 of 40", "3 / 40", "- 3 -"), whose digits are normalised so they match each other.
- * (Normalising digits everywhere would wrongly delete body lines like "Scope 1 ..." / "Scope 2 ...".)
+ * Key used to spot repeated lines. Lines must repeat exactly — except
+ * page-number lines ("Page 3 of 40", "3 / 40", "- 3 -"), whose digits are
+ * normalised so they match each other. (Normalising digits everywhere would
+ * wrongly delete body lines like "Scope 1 ..." / "Scope 2 ...".)
  */
 const PAGE_NUMBER = /^[-–\s]*(page\s*)?\d+(\s*(of|\/)\s*\d+)?[-–\s]*$/i;
 const shape = (line: string) => {
@@ -18,7 +20,9 @@ const shape = (line: string) => {
   return PAGE_NUMBER.test(l) ? '<page-number>' : l;
 };
 
-/** A line among the first/last 2 lines of >= half the pages is a header/footer. */
+/**
+ * A line among the first/last 2 lines of >= half the pages is a header/footer.
+ */
 export function stripHeadersFooters(units: Unit[], minShare = 0.5): Unit[] {
   const pages = units.filter((u) => u.page != null && u.sheet == null);
   if (pages.length < 4) return units;
@@ -53,7 +57,8 @@ export function chunkUnit(u: Unit): string[] {
   for (const para of text.split(/\n\s*\n/)) {
     if (cur && cur.length + para.length > TARGET_CHARS) {
       chunks.push(cur.trim());
-      cur = cur.slice(-OVERLAP_CHARS); // overlap so a sentence split across chunks is still findable
+      // overlap so a sentence split across chunks is still findable
+      cur = cur.slice(-OVERLAP_CHARS);
     }
     cur += '\n\n' + para;
   }

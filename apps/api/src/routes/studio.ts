@@ -1,4 +1,7 @@
-/** Training studio: datasets, examples, training jobs, model registry. Bodies marked TODO are Day 2/3. */
+/**
+ * Training studio: datasets, examples, training jobs, model registry. Bodies
+ * marked TODO are Day 2/3.
+ */
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -126,7 +129,8 @@ export const studioRoutes: FastifyPluginAsyncZod = async (app) => {
       if (existing) return { jobId: existing.id, status: existing.status };
 
       const estimate = estimateTraining(req.body.preset, dv.exampleCount);
-      // TODO: quota check (customer.gpuHoursQuota - gpuHoursUsed) -> 429 if the estimate exceeds it
+      // TODO: quota check (customer.gpuHoursQuota - gpuHoursUsed) -> 429 if the
+      // estimate exceeds it
       const [tj] = await db()
         .insert(trainingJob)
         .values({
@@ -144,7 +148,8 @@ export const studioRoutes: FastifyPluginAsyncZod = async (app) => {
         action: 'training.start',
         target: tj!.id,
       });
-      // No queue message: the Python trainer on the GPU PC polls training_job rows with status='queued'.
+      // No queue message: the Python trainer on the GPU PC polls training_job
+      // rows with status='queued'.
       return { jobId: tj!.id, status: tj!.status, estimate };
     },
   );

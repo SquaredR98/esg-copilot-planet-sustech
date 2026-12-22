@@ -22,7 +22,10 @@ export function estimateTraining(preset: Preset, exampleCount: number) {
   };
 }
 
-/** pg-boss queue names (Node workers). Training is NOT here: the Python trainer polls training_job directly. */
+/**
+ * pg-boss queue names (Node workers). Training is NOT here: the Python trainer
+ * polls training_job directly.
+ */
 export const QUEUES = {
   ingest: 'ingest',
   generateExamples: 'generate-examples',

@@ -1,10 +1,11 @@
-# `docker compose up --build`  ->  Postgres + API + worker + web
-# Ollama and the Python trainer run directly on the host (the GPU PC), at localhost:11434.
-# Containers reach the host through host.docker.internal.
-# Postgres is published on the host at 127.0.0.1:5434 (5432 is often taken by a local Postgres);
-# only this machine can connect. Inside Docker, services still use db:5432.
+# `docker compose up --build` -> Postgres + API + worker + web Ollama and the
+# Python trainer run directly on the host (the GPU PC), at localhost:11434.
+# Containers reach the host through host.docker.internal. Postgres is published
+# on the host at 127.0.0.1:5434 (5432 is often taken by a local Postgres); only
+# this machine can connect. Inside Docker, services still use db:5432.
 #
-# Development: start only the database with `docker compose up -d db`, run the rest with pnpm.
+# Development: start only the database with `docker compose up -d db`, run the
+# rest with pnpm.
 services:
   db:
     image: pgvector/pgvector:pg16

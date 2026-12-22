@@ -1,5 +1,9 @@
 {
-  "_comment": "Single source of truth for training presets, read by the Node API (estimates) and the Python trainer. Sized for an 8 GB RTX 3060 Ti with Qwen2.5-1.5B-Instruct in 4-bit.",
+  "_comment": [
+    "Single source of truth for training presets, read by the",
+    "Node API (estimates) and the Python trainer. Sized for an",
+    "8 GB RTX 3060 Ti with Qwen2.5-1.5B-Instruct in 4-bit."
+  ],
   "presets": {
     "quick": {
       "lora_r": 8,
@@ -24,8 +28,17 @@
       "max_examples": 6000
     }
   },
-  "_throughput_comment": "examples/second — rough guesses; replace with measured values from real runs (TRAINING.md)",
-  "throughput": { "quick": 1.2, "standard": 0.8 },
-  "_cost_comment": "own GPU: electricity only (~200 W). A cloud 24 GB GPU would be ~0.40 USD/h.",
+  "_throughput_comment": [
+    "examples/second — rough guesses; replace with",
+    "measured values from real runs (TRAINING.md)"
+  ],
+  "throughput": {
+    "quick": 1.2,
+    "standard": 0.8
+  },
+  "_cost_comment": [
+    "own GPU: electricity only (~200 W).",
+    "A cloud 24 GB GPU would be ~0.40 USD/h."
+  ],
   "gpu_usd_per_hour": 0.02
 }

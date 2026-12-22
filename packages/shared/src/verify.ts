@@ -1,7 +1,8 @@
 /**
- * Rule 1: before an answer is shown, every cited quote must really exist in the passage
- * it claims to come from. Exact match after normalisation; a small fuzzy tolerance covers
- * PDF extraction noise (hyphenation, odd spacing), never paraphrase.
+ * Rule 1: before an answer is shown, every cited quote must really exist in the
+ * passage it claims to come from. Exact match after normalisation; a small
+ * fuzzy tolerance covers PDF extraction noise (hyphenation, odd spacing), never
+ * paraphrase.
  */
 import { distance } from 'fastest-levenshtein';
 

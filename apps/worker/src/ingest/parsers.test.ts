@@ -7,7 +7,8 @@ import { chunkUnit, stripHeadersFooters } from './cleaning.js';
 import { parseFile } from './parsers.js';
 
 describe('parseFile', () => {
-  it('xlsx: one unit per row, header travels with values, Excel row numbers', async () => {
+  // one unit per row; the header travels with each value; Excel row numbers
+  it('xlsx: one unit per row with header and row number', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'esg-'));
     const file = path.join(dir, 'facility.xlsx');
     const wb = new ExcelJS.Workbook();

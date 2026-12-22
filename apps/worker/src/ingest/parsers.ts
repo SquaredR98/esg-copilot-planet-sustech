@@ -1,7 +1,8 @@
 /**
- * Turn an uploaded file into located text units: page (PDF/DOCX) or sheet + row (Excel/CSV).
- * The location travels with every unit so every answer can cite file + page/row (Rule 1).
- * File content is only ever READ as data — never executed or evaluated.
+ * Turn an uploaded file into located text units: page (PDF/DOCX) or sheet + row
+ * (Excel/CSV). The location travels with every unit so every answer can cite
+ * file + page/row (Rule 1). File content is only ever READ as data — never
+ * executed or evaluated.
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -47,7 +48,8 @@ export async function parseFile(filePath: string): Promise<ParseResult> {
 
 async function parsePdf(filePath: string): Promise<ParseResult> {
   const data = new Uint8Array(await readFile(filePath));
-  const task = getDocument({ data }); // pdf.js only extracts text here; PDF scripts are never run
+  // pdf.js only extracts text here; PDF scripts are never run
+  const task = getDocument({ data });
   const doc = await task.promise;
   const res: ParseResult = { units: [], pageCount: doc.numPages, warnings: [] };
   for (let i = 1; i <= doc.numPages; i++) {
@@ -57,7 +59,8 @@ async function parsePdf(filePath: string): Promise<ParseResult> {
       .map((it) => ('str' in it ? it.str + (it.hasEOL ? '\n' : ' ') : ''))
       .join('');
     if (!text.trim()) {
-      // No text layer -> probably a scanned page. OCR is out of scope: warn and skip.
+      // No text layer -> probably a scanned page. OCR is out of scope: warn and
+      // skip.
       res.warnings.push(`page ${i}: no text layer (scanned?), skipped`);
       continue;
     }
@@ -68,8 +71,9 @@ async function parsePdf(filePath: string): Promise<ParseResult> {
 }
 
 /**
- * DOCX has no fixed pages. Word saves <w:lastRenderedPageBreak/> markers where pages broke the
- * last time it rendered the file, plus explicit page breaks; we count both. Headings become `section`.
+ * DOCX has no fixed pages. Word saves <w:lastRenderedPageBreak/> markers where
+ * pages broke the last time it rendered the file, plus explicit page breaks; we
+ * count both. Headings become `section`.
  */
 async function parseDocx(filePath: string): Promise<ParseResult> {
   const zip = await JSZip.loadAsync(await readFile(filePath));
@@ -110,7 +114,10 @@ async function parseDocx(filePath: string): Promise<ParseResult> {
   return res;
 }
 
-/** One unit per row as "column: value; ..." so the header travels with each value. Row numbers match Excel. */
+/**
+ * One unit per row as "column: value; ..." so the header travels with each
+ * value. Row numbers match Excel.
+ */
 async function parseTable(filePath: string, ext: string): Promise<ParseResult> {
   const wb = new ExcelJS.Workbook();
   if (ext === '.csv') await wb.csv.readFile(filePath);

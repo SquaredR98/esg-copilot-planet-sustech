@@ -63,17 +63,21 @@ describe('pii masking', () => {
     expect(r.text).toContain('120,000');
     expect(r.counts).toEqual({});
   });
-  it('leaves GRI disclosure codes alone (real false positive from GRI_BRSR_Linkage.pdf p.17)', () => {
+  // real false positive from GRI_BRSR_Linkage.pdf page 17
+  it('leaves GRI disclosure codes alone', () => {
     const s =
-      'GRI 413: Local Communities 2016 413-1-a-viii; GRI 2: General Disclosures 2021 Disclosure 2-25-b';
+      'GRI 413: Local Communities 2016 413-1-a-viii; ' +
+      'GRI 2: General Disclosures 2021 Disclosure 2-25-b';
     expect(maskPii(s)).toEqual({ text: s, counts: {} });
   });
   it('leaves other number runs alone', () => {
     const s =
-      'Reporting years 2024 2025 1200 45; disclosures 305-1, 305-2; total 1,98,76,543 kWh.';
+      'Reporting years 2024 2025 1200 45; ' +
+      'disclosures 305-1, 305-2; total 1,98,76,543 kWh.';
     expect(maskPii(s)).toEqual({ text: s, counts: {} });
   });
-  it('masks an international number (real case from GRI_BRSR_Linkage.pdf p.123)', () => {
+  // real case from GRI_BRSR_Linkage.pdf page 123
+  it('masks an international number', () => {
     const r = maskPii('Telephone: +31(0) 20 531 00 00 Email: info@example.org');
     expect(r.text).toBe('Telephone: [PHONE] Email: [EMAIL]');
     expect(r.counts).toEqual({ PHONE: 1, EMAIL: 1 });
@@ -93,7 +97,8 @@ describe('pii masking', () => {
 
 describe('quote verification (Rule 1)', () => {
   const passage =
-    'Scope 2 accounts for GHG emissions from the gener-\nation of purchased electricity consumed by the company.';
+    'Scope 2 accounts for GHG emissions from the gener-\n' +
+    'ation of purchased electricity consumed by the company.';
   it('accepts exact quote across a PDF line break', () => {
     expect(
       quoteInPassage(

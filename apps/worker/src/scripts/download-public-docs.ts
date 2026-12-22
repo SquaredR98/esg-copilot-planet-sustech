@@ -1,7 +1,8 @@
 /**
- * Download the public ESG documents (assignment Appendix B) into data/public and print
- * sha256 checksums for KNOWLEDGE_BASE.md. Some publishers put the file behind a landing
- * page — those are listed for manual download; re-run afterwards to hash them.
+ * Download the public ESG documents (assignment Appendix B) into data/public
+ * and print sha256 checksums for KNOWLEDGE_BASE.md. Some publishers put the
+ * file behind a landing page — those are listed for manual download; re-run
+ * afterwards to hash them.
  *
  *   pnpm --filter @esg/worker download-docs
  */
@@ -64,7 +65,6 @@ for (const name of (await readdir(OUT)).sort()) {
   const sha = createHash('sha256')
     .update(await readFile(full))
     .digest('hex');
-  console.log(
-    `| ${name} | \`${sha.slice(0, 16)}\` | ${Math.round((await stat(full)).size / 1024)} KB |`,
-  );
+  const kb = Math.round((await stat(full)).size / 1024);
+  console.log(`| ${name} | \`${sha.slice(0, 16)}\` | ${kb} KB |`);
 }

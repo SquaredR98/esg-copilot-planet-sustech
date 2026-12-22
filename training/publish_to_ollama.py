@@ -1,22 +1,26 @@
-"""Register a trained LoRA add-on with Ollama as a new model version. Runs on the GPU PC.
+"""Register a trained LoRA add-on with Ollama as a new model version.
+Runs on the GPU PC.
 
-    python -m training.publish_to_ollama --adapter artifacts/adapters/org01-esg-v1 \
-        --name org01-esg-v1 --base-ollama qwen2.5:1.5b-instruct --base-hf Qwen/Qwen2.5-1.5B-Instruct \
+    python -m training.publish_to_ollama \
+        --adapter artifacts/adapters/org01-esg-v1 --name org01-esg-v1 \
+        --base-ollama qwen2.5:1.5b-instruct \
+        --base-hf Qwen/Qwen2.5-1.5B-Instruct \
         --llama-cpp ../llama.cpp [--expected-sha256 <from model registry>]
 
 Steps:
   1. Convert the PEFT adapter (safetensors) to a GGUF LoRA with llama.cpp's
      convert_lora_to_gguf.py (Ollama runs GGUF).
-  2. Verify the checksum against the model registry (refuse to load unknown files).
+  2. Verify the checksum against the model registry (refuse to load unknown
+     files).
   3. Write a Modelfile:   FROM <base tag>  +  ADAPTER ./adapter.gguf
      Ollama stores the base weights once; each customer version adds only the
      small adapter layer -> "one shared base, many add-ons".
   4. `ollama create <name>` -> the chat API can now ask for model=<name>.
 
-VERIFY ON THE GPU PC: the Ollama base must be the same model as the one trained
-(Qwen2.5-1.5B-Instruct). Ollama's base is 4-bit quantised; the adapter is applied on
-top of it, which matches how QLoRA trained it, but compare scores against the HF
-model once and note any gap in TRAINING.md.
+VERIFY ON THE GPU PC: the Ollama base must be the same model as the one
+trained (Qwen2.5-1.5B-Instruct). Ollama's base is 4-bit quantised; the adapter
+is applied on top of it, which matches how QLoRA trained it, but compare scores
+against the HF model once and note any gap in TRAINING.md.
 """
 
 import argparse
@@ -70,7 +74,8 @@ def main() -> None:
     digest = sha256(gguf)
     if a.expected_sha256 and digest != a.expected_sha256:
         sys.exit(
-            f"checksum mismatch: {digest} != {a.expected_sha256} — refusing to publish"
+            f"checksum mismatch: {digest} != {a.expected_sha256} — "
+            "refusing to publish"
         )
 
     (a.adapter / "Modelfile").write_text(

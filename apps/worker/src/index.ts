@@ -1,6 +1,7 @@
 /**
  * Node background worker (app machine): ingest, example generation, evaluation.
- * Training is handled by the Python trainer on the GPU PC (training/trainer.py).
+ * Training is handled by the Python trainer on the GPU PC
+ * (training/trainer.py).
  */
 import { PgBoss } from 'pg-boss';
 import { env, QUEUES } from '@esg/shared';
@@ -23,7 +24,8 @@ await boss.work<{ fileId: string; datasetId: string }>(
   async ([job]) => {
     const summary = await ingestFile(job!.data.fileId);
     console.log('ingested', job!.data.fileId, summary);
-    // TODO: write summary into the dataset_version (pages, passages, masked counts, warnings) and mark it ready
+    // TODO: write summary into the dataset_version (pages, passages, masked
+    // counts, warnings) and mark it ready
     return summary;
   },
 );

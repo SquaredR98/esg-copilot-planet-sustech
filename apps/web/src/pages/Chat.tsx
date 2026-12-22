@@ -1,6 +1,7 @@
 /**
- * Chat: every answer shows its status and verified sources (file, page/row, quote, link).
- * TODO: streaming (SSE), model-version picker, feedback reason dialog.
+ * Chat: every answer shows its status and verified sources (file, page/row,
+ * quote, link). TODO: streaming (SSE), model-version picker, feedback reason
+ * dialog.
  */
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -17,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { api, getToken } from '@/lib/api';
+import { cn } from '@/lib/utils';
 
 type Turn =
   { role: 'user'; text: string } | { role: 'assistant'; answer: ChatAnswer };
@@ -37,6 +39,8 @@ export default function ChatPage() {
 
   useEffect(
     () => bottom.current?.scrollIntoView({ behavior: 'smooth' }),
+    // Not read inside: the effect must RUN whenever a new turn arrives.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
     [turns],
   );
 
@@ -88,7 +92,10 @@ export default function ChatPage() {
           t.role === 'user' ? (
             <div
               key={i}
-              className="ml-auto w-fit max-w-[80%] rounded-lg bg-primary px-4 py-2 text-primary-foreground"
+              className={cn(
+                'ml-auto w-fit max-w-[80%] rounded-lg px-4 py-2',
+                'bg-primary text-primary-foreground',
+              )}
             >
               {t.text}
             </div>
@@ -133,7 +140,8 @@ export default function ChatPage() {
 function AnswerCard({ a }: { a: ChatAnswer }) {
   const [rated, setRated] = useState<1 | -1 | null>(null);
 
-  // Opening a file needs the auth header, so fetch it and open the blob (a plain link can't send the token).
+  // Opening a file needs the auth header, so fetch it and open the blob (a
+  // plain link can't send the token).
   const openSource = async (url: string) => {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${getToken()}` },
@@ -168,7 +176,10 @@ function AnswerCard({ a }: { a: ChatAnswer }) {
                   <button
                     type="button"
                     onClick={() => openSource(s.openUrl)}
-                    className="inline-flex items-center gap-1 font-medium hover:underline"
+                    className={cn(
+                      'inline-flex items-center gap-1',
+                      'font-medium hover:underline',
+                    )}
                   >
                     {s.file} ·{' '}
                     {s.page != null
@@ -176,7 +187,12 @@ function AnswerCard({ a }: { a: ChatAnswer }) {
                       : `${s.sheet} row ${s.rows}`}{' '}
                     <ExternalLink className="size-3" />
                   </button>
-                  <blockquote className="mt-1 border-l-2 pl-2 text-muted-foreground">
+                  <blockquote
+                    className={cn(
+                      'mt-1 border-l-2 pl-2',
+                      'text-muted-foreground',
+                    )}
+                  >
                     “{s.quote}”
                   </blockquote>
                   <span className="text-xs text-muted-foreground">

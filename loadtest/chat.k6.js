@@ -1,5 +1,6 @@
-// Load test (k6).  k6 run loadtest/chat.k6.js   (API_URL defaults to http://localhost:8000)
-// Record the results and "what broke first" in docs/SCALING.md.
+// Load test (k6). k6 run loadtest/chat.k6.js (API_URL defaults to
+// http://localhost:8000) Record the results and "what broke first" in
+// docs/SCALING.md.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 

@@ -1,4 +1,7 @@
-/** Tiny fetch wrapper: adds the bearer token, parses JSON, throws ApiError with the server's message. */
+/**
+ * Tiny fetch wrapper: adds the bearer token, parses JSON, throws ApiError with
+ * the server's message.
+ */
 export class ApiError extends Error {
   status: number;
   body: unknown;

@@ -2,7 +2,7 @@
  * Training studio — the non-engineer flow:
  *   1. Data: create a dataset, upload files            (wired)
  *   2. Review: generated Q&A examples, edit/remove      (TODO Day 2)
- *   3. Train: preset + estimate, progress + loss chart  (chart wired to job polling)
+ *   3. Train: preset + estimate, progress + loss chart  (chart polls the job)
  *   4. Compare & publish: scores side by side, gate     (publish wired)
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -78,7 +78,8 @@ function UploadCard() {
       const results = [];
       for (const f of Array.from(files ?? [])) {
         const form = new FormData();
-        form.append('accessGroup', accessGroup); // fields before the file, so the server sees them
+        // fields before the file, so the server sees them
+        form.append('accessGroup', accessGroup);
         form.append('file', f);
         results.push({
           name: f.name,
@@ -90,10 +91,12 @@ function UploadCard() {
       }
       return results;
     },
-    onSuccess: (r) =>
+    onSuccess: (r) => {
+      const duplicates = r.filter((x) => x.duplicate).length;
       toast.success(
-        `${r.filter((x) => !x.duplicate).length} uploaded, ${r.filter((x) => x.duplicate).length} already present`,
-      ),
+        `${r.length - duplicates} uploaded, ${duplicates} already present`,
+      );
+    },
     onError: (e) => toast.error((e as Error).message),
   });
 
@@ -135,7 +138,8 @@ function UploadCard() {
         >
           {upload.isPending ? 'Uploading…' : 'Upload'}
         </Button>
-        {/* TODO: data summary — pages read, scanned pages skipped, emails masked, warnings */}
+        {/* TODO: data summary — pages read, scanned pages skipped,
+            emails masked, warnings */}
       </CardContent>
     </Card>
   );
@@ -235,7 +239,9 @@ function ModelsCard() {
     onError: (e) =>
       toast.error(
         e instanceof ApiError && e.status === 409
-          ? 'Blocked by the quality gate: this version scores worse than the current one.' // TODO: override-with-reason dialog
+          ? // TODO: override-with-reason dialog
+            'Blocked by the quality gate: this version scores worse ' +
+              'than the current one.'
           : (e as Error).message,
       ),
   });

@@ -1,7 +1,7 @@
 /**
- * Ollama client (GPU PC). Chat uses the OpenAI-compatible /v1 endpoint, so swapping in
- * vLLM for production only changes OLLAMA_URL. Embeddings and model unloading use
- * Ollama's native API. Timeouts + retries with backoff live here.
+ * Ollama client (GPU PC). Chat uses the OpenAI-compatible /v1 endpoint, so
+ * swapping in vLLM for production only changes OLLAMA_URL. Embeddings and model
+ * unloading use Ollama's native API. Timeouts + retries with backoff live here.
  */
 import { env } from './env.js';
 import type { ChatMsg } from './prompts.js';
@@ -50,7 +50,9 @@ export async function chat(
   }
 }
 
-/** Streams text deltas (server-sent events from the OpenAI-compatible endpoint). */
+/**
+ * Streams text deltas (server-sent events from the OpenAI-compatible endpoint).
+ */
 export async function* chatStream(
   messages: ChatMsg[],
   model: string,
@@ -97,7 +99,10 @@ export async function embed(
   return ((await res.json()) as { embeddings: number[][] }).embeddings;
 }
 
-/** Free GPU memory: on the 8 GB GPU, Ollama models and a training run can't fit together. */
+/**
+ * Free GPU memory: on the 8 GB GPU, Ollama models and a training run can't fit
+ * together.
+ */
 export async function unloadAllModels(): Promise<string[]> {
   const res = await fetch(env().OLLAMA_URL + '/api/ps');
   const { models = [] } = (await res.json()) as {

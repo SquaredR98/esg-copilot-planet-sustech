@@ -1,8 +1,11 @@
 /**
  * Admin dashboard (assignment 3.4 G) — TODO Day 3:
- *  - data sets and versions; training jobs with status, time and cost; model versions with scores
- *  - chat usage: questions/day, response times, not-found rate, feedback, AI cost
- *  - per-answer trace: version used, sources found, checks performed, time taken
+ *  - data sets and versions; training jobs with status, time and cost; model
+ *    versions with scores
+ *  - chat usage: questions/day, response times, not-found rate, feedback, AI
+ *    cost
+ *  - per-answer trace: version used, sources found, checks performed, time
+ *    taken
  */
 import {
   Card,

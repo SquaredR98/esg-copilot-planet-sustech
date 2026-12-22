@@ -1,14 +1,27 @@
 /**
- * Mask personal data and secrets before text is stored, indexed, sent to the AI or used for training.
- * Regex covers emails, phones, keys and Indian PAN. Person names need NER —
- * TODO: decide (e.g. a small NER model via Ollama, or accept + document the gap in SECURITY.md).
+ * Mask personal data and secrets before text is stored, indexed, sent to the AI
+ * or used for training. Regex covers emails, phones, keys and Indian PAN.
+ * Person names need NER — TODO: decide (e.g. a small NER model via Ollama, or
+ * accept + document the gap in SECURITY.md).
  *
- * Phones: ESG documents are full of digit runs that LOOK like phone numbers ("2016 413-1" = year +
- * GRI disclosure code). So a number only counts as a phone if it starts with '+', follows a label
- * (Tel, Phone, Mobile, ...), or is a 10-digit Indian mobile. Known gap: an unlabelled local landline
- * without '+' (e.g. "022 2659 8100" alone in a sentence) is not masked.
+ * Phones: ESG documents are full of digit runs that LOOK like phone numbers
+ * ("2016 413-1" = year + GRI disclosure code). So a number only counts as a
+ * phone if it starts with '+', follows a label (Tel, Phone, Mobile, ...), or is
+ * a 10-digit Indian mobile. Known gap: an unlabelled local landline without '+'
+ * (e.g. "022 2659 8100" alone in a sentence) is not masked.
  */
-const NUMBER_END = String.raw`(?![\w.,]?\d)`; // don't stop in the middle of a longer number
+// Words that announce a phone number (pattern 2 below)
+const PHONE_WORDS = [
+  'tel(?:ephone)?',
+  'phone',
+  'ph',
+  'mob(?:ile)?',
+  'cell',
+  'fax',
+];
+const PHONE_LABEL = String.raw`\b(?:` + PHONE_WORDS.join('|') + ')';
+// don't stop in the middle of a longer number
+const NUMBER_END = String.raw`(?![\w.,]?\d)`;
 const PATTERNS: [kind: string, re: RegExp][] = [
   ['EMAIL', /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g],
   // 1. international format: +31(0) 20 531 00 00, +91 98765 43210
@@ -16,11 +29,13 @@ const PATTERNS: [kind: string, re: RegExp][] = [
     'PHONE',
     new RegExp(String.raw`(?<![\w+])\+\d[\d\s().-]{6,18}\d` + NUMBER_END, 'g'),
   ],
-  // 2. after a label: "Ph: 022 2659 8100", "Mobile - 98765 43210" (only the number is replaced)
+  // 2. after a label: "Ph: 022 2659 8100", "Mobile - 98765 43210" (only the
+  //    number is replaced)
   [
     'PHONE',
     new RegExp(
-      String.raw`(?<=\b(?:tel(?:ephone)?|phone|ph|mob(?:ile)?|cell|fax)\.?\s*(?:no\.?|number)?\s*[:.-]?\s*)` +
+      `(?<=${PHONE_LABEL}` +
+        String.raw`\.?\s*(?:no\.?|number)?\s*[:.-]?\s*)` +
         String.raw`\(?\d[\d\s().-]{6,18}\d` +
         NUMBER_END,
       'gi',

@@ -1,13 +1,21 @@
 """GPU trainer loop — runs on the GPU PC.
 
-    python -m training.trainer          (needs DATABASE_URL pointing at the app machine's Postgres)
+    python -m training.trainer
 
-The contract with the Node app is the `training_job` table (no HTTP between the two):
-  1. Claim the oldest job with status='queued'  (FOR UPDATE SKIP LOCKED: safe with several GPU workers)
-  2. Export that dataset version's kept TRAIN examples to JSONL (test examples never leave the DB)
-  3. Unload Ollama models (8 GB GPU can't hold Ollama + training), run train_lora.py
-  4. While it runs: copy progress + loss into the row; if the row becomes 'cancelled', stop training
-  5. On success: register the adapter in Ollama and insert a draft model_version with its checksum
+(needs DATABASE_URL pointing at the app's Postgres)
+
+The contract with the Node app is the `training_job` table (no HTTP between
+the two):
+  1. Claim the oldest job with status='queued' (FOR UPDATE SKIP LOCKED: safe
+     with several GPU workers)
+  2. Export that dataset version's kept TRAIN examples to JSONL (test
+     examples never leave the DB)
+  3. Unload Ollama models (8 GB GPU can't hold Ollama + training), run
+     train_lora.py
+  4. While it runs: copy progress + loss into the row; if the row becomes
+     'cancelled', stop training
+  5. On success: register the adapter in Ollama and insert a draft
+     model_version with its checksum
 """
 
 import json
@@ -38,13 +46,20 @@ def now():
 def claim(conn):
     with conn.transaction():
         row = conn.execute(
-            """SELECT id, customer_id, dataset_version_id, base_model, preset FROM training_job
-               WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"""
+            """SELECT id, customer_id, dataset_version_id, base_model, preset
+               FROM training_job
+               WHERE status = 'queued'
+               ORDER BY created_at
+               LIMIT 1
+               FOR UPDATE SKIP LOCKED"""
         ).fetchone()
         if row:
             gpu = _gpu_name()
             conn.execute(
-                "UPDATE training_job SET status='running', started_at=%s, gpu=%s, code_version=%s WHERE id=%s",
+                """UPDATE training_job
+                   SET status='running', started_at=%s, gpu=%s,
+                       code_version=%s
+                   WHERE id=%s""",
                 (now(), gpu, _git_sha(), row[0]),
             )
     return row
@@ -53,7 +68,8 @@ def claim(conn):
 def export_examples(conn, dataset_version_id: str, out: Path) -> int:
     rows = conn.execute(
         """SELECT prompt, answer FROM training_example
-           WHERE dataset_version_id=%s AND split='train' AND status <> 'removed' AND prompt IS NOT NULL""",
+           WHERE dataset_version_id=%s AND split='train'
+             AND status <> 'removed' AND prompt IS NOT NULL""",
         (dataset_version_id,),
     ).fetchall()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -139,8 +155,9 @@ def run_job(conn, job):
             continue
         time.sleep(POLL_SECONDS)
     logs.extend(proc.stdout.readlines())
-    # TODO: move progress sync into a thread so it updates while the subprocess is chatty;
-    #       read `progress` JSON -> UPDATE progress, loss_history; if status='cancelled' -> touch work/'CANCEL'
+    # TODO: move progress sync into a thread so it updates while the
+    #       subprocess is chatty: read `progress` JSON -> UPDATE progress,
+    #       loss_history; if status='cancelled' -> touch work/'CANCEL'
     if proc.returncode != 0:
         raise RuntimeError("".join(logs[-50:]))
 
@@ -169,7 +186,8 @@ def run_job(conn, job):
     hours = (time.time() - t0) / 3600
     with conn.transaction():
         conn.execute(
-            """INSERT INTO model_version (id, customer_id, job_id, base_model, dataset_version_id, addon_uri, sha256, status)
+            """INSERT INTO model_version (id, customer_id, job_id, base_model,
+                 dataset_version_id, addon_uri, sha256, status)
                VALUES (%s,%s,%s,%s,%s,%s,%s,'draft')""",
             (
                 name,
@@ -182,7 +200,9 @@ def run_job(conn, job):
             ),
         )
         conn.execute(
-            """UPDATE training_job SET status='succeeded', progress=1, finished_at=%s, cost_usd=%s, logs=%s, settings=%s
+            """UPDATE training_job
+               SET status='succeeded', progress=1, finished_at=%s,
+                   cost_usd=%s, logs=%s, settings=%s
                WHERE id=%s""",
             (
                 now(),
@@ -193,10 +213,12 @@ def run_job(conn, job):
             ),
         )
         conn.execute(
-            "UPDATE customer SET gpu_hours_used = gpu_hours_used + %s WHERE id=%s",
+            """UPDATE customer SET gpu_hours_used = gpu_hours_used + %s
+               WHERE id=%s""",
             (hours, customer_id),
         )
-    # TODO: enqueue the Node 'evaluate' job for this model version (base vs previous vs new)
+    # TODO: enqueue the Node 'evaluate' job for this model version (base vs
+    # previous vs new)
 
 
 def main():
@@ -211,11 +233,12 @@ def main():
             print(f"training job {job[0]} ({job[4]})")
             try:
                 run_job(conn, job)
-            except (
-                Exception
-            ) as e:  # record the failure on the job; keep the loop alive
+            except Exception as e:
+                # record the failure on the job; keep the loop alive
                 conn.execute(
-                    "UPDATE training_job SET status='failed', finished_at=%s, logs=logs || %s WHERE id=%s",
+                    """UPDATE training_job
+                       SET status='failed', finished_at=%s, logs=logs || %s
+                       WHERE id=%s""",
                     (now(), f"\nERROR: {e}", job[0]),
                 )
 

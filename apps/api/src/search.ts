@@ -1,6 +1,7 @@
 /**
- * Source-library search. The tenant + access-group filter is applied HERE, in SQL, on every
- * query — there is no unfiltered search function for a caller to accidentally use.
+ * Source-library search. The tenant + access-group filter is applied HERE, in
+ * SQL, on every query — there is no unfiltered search function for a caller to
+ * accidentally use.
  */
 import { and, cosineDistance, eq, inArray, or, sql } from 'drizzle-orm';
 import { embed, env } from '@esg/shared';
@@ -22,8 +23,9 @@ export type Hit = Awaited<ReturnType<typeof search>>[number];
 export async function search(p: Principal, query: string, k = 6) {
   const [qv] = await embed([query], 'query');
   const dist = cosineDistance(passage.embedding, qv!);
-  // TODO: hybrid search — add Postgres full-text (ts_rank) and merge with reciprocal rank fusion;
-  // exact codes like "BRSR Principle 6" match better on keywords than on embeddings.
+  // TODO: hybrid search — add Postgres full-text (ts_rank) and merge with
+  // reciprocal rank fusion; exact codes like "BRSR Principle 6" match better on
+  // keywords than on embeddings.
   return db()
     .select({ passage, file: sourceFile, score: sql<number>`1 - (${dist})` })
     .from(passage)

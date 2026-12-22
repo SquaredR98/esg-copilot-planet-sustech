@@ -1,4 +1,7 @@
-/** DEMO ONLY: mock login by email for seeded users. Disabled unless ENABLE_DEV_LOGIN=1. Production uses OIDC. */
+/**
+ * DEMO ONLY: mock login by email for seeded users. Disabled unless
+ * ENABLE_DEV_LOGIN=1. Production uses OIDC.
+ */
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

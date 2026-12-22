@@ -21,7 +21,8 @@ import { studioRoutes } from './routes/studio.js';
 export async function buildApp() {
   const app = Fastify({
     logger: { redact: ['req.headers.authorization'] }, // never log tokens
-    // One request id across every step (logs, LLM call, stored trace); echoed back to the client.
+    // One request id across every step (logs, LLM call, stored trace); echoed
+    // back to the client.
     genReqId: () => `req_${randomUUID().slice(0, 8)}`,
     bodyLimit: 1024 * 1024,
   }).withTypeProvider<ZodTypeProvider>();
@@ -35,7 +36,8 @@ export async function buildApp() {
   await app.register(cors, { origin: [/localhost/] });
   await app.register(multipart);
   await app.register(authPlugin);
-  // Per-user limit when logged in, per-IP otherwise. TODO: per-customer limit + Redis store for multiple API instances.
+  // Per-user limit when logged in, per-IP otherwise. TODO: per-customer limit +
+  // Redis store for multiple API instances.
   await app.register(rateLimit, {
     max: env().RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',

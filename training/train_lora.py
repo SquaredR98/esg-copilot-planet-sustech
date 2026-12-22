@@ -1,12 +1,18 @@
-"""Train a LoRA add-on on question/answer pairs (QLoRA: base model loaded in 4-bit).
+"""Train a LoRA add-on on question/answer pairs (QLoRA: base model loaded in
+4-bit).
 
-Standalone, so the SAME script runs on the GPU PC (via training/trainer.py), Colab or Kaggle:
-    python -m training.train_lora --data train.jsonl --out artifacts/adapters/org01-esg-v1 --preset quick
+Standalone, so the SAME script runs on the GPU PC (via training/trainer.py),
+Colab or Kaggle:
+    python -m training.train_lora --data train.jsonl \
+        --out artifacts/adapters/org01-esg-v1 --preset quick
 
-Input JSONL, one example per line, in TRL's conversational prompt/completion format.
-The prompt is rendered by the Node app with the production prompt (packages/shared/src/prompts.ts):
-    {"prompt": [{"role":"system",...},{"role":"user",...}], "completion": [{"role":"assistant",...}]}
-With this format TRL computes the loss on the completion only (works with any chat template).
+Input JSONL, one example per line, in TRL's conversational prompt/completion
+format. The prompt is rendered by the Node app with the production prompt
+(packages/shared/src/prompts.ts):
+    {"prompt": [{"role": "system", ...}, {"role": "user", ...}],
+     "completion": [{"role": "assistant", ...}]}
+With this format TRL computes the loss on the completion only (works with any
+chat template).
 
 ------------------------------------------------------------------------------
 HOW FINE-TUNING WORKS (short version)

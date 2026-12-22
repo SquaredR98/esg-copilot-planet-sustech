@@ -2,11 +2,15 @@
  * Answer flow:  question -> retrieve -> LLM -> verify quotes -> ChatAnswer
  *
  * TODO (Day 1-2):
- *  - calculation intent ("How many tCO2e is 50,000 kWh in India?") -> run calc helpers
- *    BEFORE the LLM and pass the result in <calculation>; return it in helperCalls
- *  - follow-ups ("And for diesel?") -> rewrite the question using history before searching
- *  - streaming (SSE): stream the answer text, then send verified sources at the end
- *  - sentence-level removal/marking of statements whose citation failed verification
+ *  - calculation intent ("How many tCO2e is 50,000 kWh in India?") -> run calc
+ *    helpers BEFORE the LLM and pass the result in <calculation>; return it in
+ *    helperCalls
+ *  - follow-ups ("And for diesel?") -> rewrite the question using history
+ *    before searching
+ *  - streaming (SSE): stream the answer text, then send verified sources at the
+ *    end
+ *  - sentence-level removal/marking of statements whose citation failed
+ *    verification
  */
 import {
   buildMessages,
@@ -21,13 +25,15 @@ import type { Principal } from '../auth.js';
 import { search, type Hit } from '../search.js';
 
 export const NOT_FOUND_TEXT = 'I could not find this in the trained data.';
-const MIN_RELEVANCE = 0.35; // below this, retrieval counts as empty -> not_found (tune on the test set)
+// below this, retrieval counts as empty -> not_found (tune on the test set)
+const MIN_RELEVANCE = 0.35;
 const QUOTE_LINE = /^\[(\d+)\]\s*"(.+?)"\s*$/gm;
 
 interface Args {
   principal: Principal;
   question: string;
-  modelName: string; // Ollama model to call (base tag, or customer version name)
+  // Ollama model to call (base tag, or customer version name)
+  modelName: string;
   modelVersion: string;
   requestId: string;
   history?: ChatMsg[];
@@ -61,7 +67,8 @@ export async function answer(a: Args): Promise<ChatAnswer> {
     ).trim();
   } catch (e) {
     if (!(e instanceof LLMUnavailable)) throw e;
-    // Degraded mode: AI down -> still return the most relevant passages, clearly labelled.
+    // Degraded mode: AI down -> still return the most relevant passages,
+    // clearly labelled.
     return {
       ...base,
       status: 'partial',
