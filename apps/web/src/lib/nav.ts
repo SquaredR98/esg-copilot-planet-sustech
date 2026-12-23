@@ -9,6 +9,7 @@ import {
   FolderUp,
   LayoutDashboard,
   ListChecks,
+  MessageSquareText,
   MessagesSquare,
   type LucideIcon,
 } from 'lucide-react';
@@ -61,6 +62,13 @@ export const NAV: NavItem[] = [
     path: '/admin/overview',
     title: 'Overview',
     icon: LayoutDashboard,
+    group: 'Admin',
+    adminOnly: true,
+  },
+  {
+    path: '/admin/answers',
+    title: 'Answers',
+    icon: MessageSquareText,
     group: 'Admin',
     adminOnly: true,
   },

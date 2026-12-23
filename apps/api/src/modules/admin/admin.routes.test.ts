@@ -1,6 +1,7 @@
 /**
- * What: the admin URLs against the test database (read only; the 4
- *   seeded login rows make paging testable from the first run).
+ * What: the admin URLs against the test database (the 4 seeded login
+ *   rows make paging testable from the first run; the answers test asks
+ *   "hi" first so there is an answer to list).
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -54,5 +55,33 @@ describe('admin', () => {
       .set(as(ORG02_ADMIN));
     const emails = r.body.rows.map((x: { userEmail: string }) => x.userEmail);
     expect(emails).not.toContain('admin@org01.test');
+  });
+});
+
+describe('answers', () => {
+  it("admin sees own org's answers with trace; analyst 403", async () => {
+    const asker = as(ORG01_ANALYST);
+    const c = await request(app).post('/api/conversations').set(asker);
+    await request(app)
+      .post(`/api/conversations/${c.body.conversationId}/messages`)
+      .set(asker)
+      .send({ question: 'hi' });
+    const own = await request(app)
+      .get('/api/admin/answers?limit=1')
+      .set(as(ORG01_ADMIN));
+    expect(own.body.rows[0]).toMatchObject({
+      question: 'hi',
+      userEmail: 'analyst@org01.test',
+      trace: { modelVersion: expect.any(String), ms: expect.any(Number) },
+    });
+    const denied = await request(app).get('/api/admin/answers').set(asker);
+    const other = await request(app)
+      .get('/api/admin/answers?limit=50')
+      .set(as(ORG02_ADMIN));
+    const emails = other.body.rows.map(
+      (x: { userEmail: string }) => x.userEmail,
+    );
+    expect(denied.status).toBe(403);
+    expect(emails).not.toContain('analyst@org01.test');
   });
 });

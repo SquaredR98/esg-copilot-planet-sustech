@@ -5,6 +5,7 @@
  *
  *   GET /api/admin/overview   authenticate -> requireAdmin -> overview
  *   GET /api/admin/activity   authenticate -> requireAdmin -> activity
+ *   GET /api/admin/answers    authenticate -> requireAdmin -> answers
  *
  * Every number is for the caller's own organisation only (customerId from
  * the token).
@@ -19,5 +20,6 @@ export function adminRouter(): Router {
   r.use(authenticate, requireAdmin); // every admin URL
   r.get('/overview', c.overview);
   r.get('/activity', c.activity);
+  r.get('/answers', c.answers);
   return r;
 }

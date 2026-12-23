@@ -9,4 +9,5 @@
  *   admin.types.ts    reply shapes
  */
 export { default as ActivityPage } from './ActivityPage';
+export { default as AnswersPage } from './AnswersPage';
 export { default as OverviewPage } from './OverviewPage';

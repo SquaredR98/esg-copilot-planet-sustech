@@ -9,6 +9,7 @@
  *     latencyMs: { p50: 312, p95: 14711 }, feedback: { up: 0, down: 0 },
  *     training: { total: 0, running: 0, costUsd: 0 }, liveModel: null }
  */
+import type { ChatAnswer } from '@esg/shared/schemas';
 
 export type Overview = {
   days: number;
@@ -34,3 +35,17 @@ export type ActivityEntry = {
 
 /** next = the id to ask ?before= for the older page; null = no more */
 export type ActivityPage = { rows: ActivityEntry[]; next: number | null };
+
+/** The saved trace of one answer: the reply + time taken (ms). */
+export type AnswerTrace = ChatAnswer & { ms: number };
+
+export type AnswerRow = {
+  id: string; // 'm_…'
+  createdAt: string;
+  status: string | null;
+  question: string | null;
+  userEmail: string | null;
+  trace: AnswerTrace | null;
+};
+
+export type AnswersPage = { rows: AnswerRow[]; next: string | null };

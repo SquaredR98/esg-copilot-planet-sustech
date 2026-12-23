@@ -9,7 +9,7 @@
  *     who: 'admin', summary: 'Upload a file …', upload: true }
  */
 import { z, type ZodType } from 'zod';
-import { ActivityQuery } from '../modules/admin/admin.schemas.js';
+import { ActivityQuery, AnswersQuery } from '../modules/admin/admin.schemas.js';
 import { LoginBody } from '../modules/auth/auth.schemas.js';
 import * as chat from '../modules/chat/chat.schemas.js';
 import * as data from '../modules/data/data.schemas.js';
@@ -151,6 +151,9 @@ export const ENDPOINTS: Endpoint[] = [
   e('get', '/api/admin/overview', 'admin', 'Usage of the last 14 days'),
   e('get', '/api/admin/activity', 'admin', 'Activity log, newest first', {
     query: ActivityQuery,
+  }),
+  e('get', '/api/admin/answers', 'admin', 'Chat answers with details', {
+    query: AnswersQuery,
   }),
 ];
 

@@ -52,7 +52,7 @@ import { lookupAnswer } from './lookup/lookup-answer.js';
 import { pickQuotes } from './pick-quotes.js';
 import { searchQuery } from './search-query.js';
 import { isRelevant } from './relevance-gate.js';
-import { toSource } from './to-source.js';
+import { toFound, toSource } from './to-source.js';
 
 export interface AnswerInput {
   principal: Principal;
@@ -84,6 +84,7 @@ export async function answerQuestion(a: AnswerInput): Promise<ChatAnswer> {
   if (!isOnTopic(query))
     return { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
   const hits = withoutInstructions(await search(a.principal, query));
+  base.found = hits.map(toFound); // for the admin's answer details
   if (!isRelevant(hits))
     return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
 

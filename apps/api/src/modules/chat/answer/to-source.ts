@@ -1,7 +1,7 @@
 /**
  * What: one source card, as the chat page shows it.
  * Called by: answer-question.ts.
- * Calls: nothing.
+ * Calls: nothing. toFound: one found passage for the saved trace.
  *
  * Example (real, 23 Dec 2026):
  *   toSource(1, <hit org01-energy-note.md p.1>, 'Total electricity consumed
@@ -11,7 +11,7 @@
  *        openUrl: '/api/files/f_908e9356ce0d/view?page=1', checked: true }
  *   A spreadsheet passage links ?sheet=Energy&row=4 instead of ?page=.
  */
-import type { Source } from '@esg/shared';
+import type { FoundPassage, Source } from '@esg/shared';
 import type { Hit } from '@esg/shared/db';
 
 export function toSource(
@@ -36,3 +36,12 @@ export function toSource(
     checked,
   };
 }
+
+/** Where a found passage is, and its search score (for the trace). */
+export const toFound = (h: Hit): FoundPassage => ({
+  file: h.file.fileName,
+  page: h.passage.pageStart,
+  sheet: h.passage.sheet,
+  rows: h.passage.rows,
+  score: Number(h.score.toFixed(4)),
+});

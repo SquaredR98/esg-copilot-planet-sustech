@@ -55,7 +55,8 @@ export async function ask(
   });
   const ms = Date.now() - started;
   const messageId = await saveTurn(p, conv.id, body.question, result, ms);
-  return { ...result, messageId };
+  const { found: _found, ...reply } = result; // found: admins only
+  return { ...reply, messageId };
 }
 
 async function saveTurn(

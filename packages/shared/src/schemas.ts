@@ -17,6 +17,16 @@ export const Source = z.object({
 });
 export type Source = z.infer<typeof Source>;
 
+/** A passage search returned (kept in the saved trace for admins). */
+export const FoundPassage = z.object({
+  file: z.string(),
+  page: z.number().int().nullable(),
+  sheet: z.string().nullable(),
+  rows: z.string().nullable(),
+  score: z.number(), // search score: higher = closer
+});
+export type FoundPassage = z.infer<typeof FoundPassage>;
+
 export const HelperCall = z.object({
   name: z.string(),
   inputs: z.record(z.string(), z.unknown()),
@@ -41,6 +51,8 @@ export const ChatAnswer = z.object({
   removedStatements: z.array(z.string()).optional(),
   // Id of the saved answer, so the user can rate it (feedback)
   messageId: z.string().optional(),
+  // What search found; saved in the trace, not sent to the user
+  found: z.array(FoundPassage).optional(),
 });
 export type ChatAnswer = z.infer<typeof ChatAnswer>;
 

@@ -10,7 +10,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
 import { useAuth } from './lib/auth';
-import { ActivityPage, OverviewPage } from './features/admin';
+import { ActivityPage, AnswersPage, OverviewPage } from './features/admin';
 import { LoginPage } from './features/auth';
 import { ChatPage } from './features/chat';
 import { DataPage } from './features/data';
@@ -34,6 +34,7 @@ export default function App() {
             <Route path="/studio/training" element={<TrainingPage />} />
             <Route path="/studio/models" element={<ModelsPage />} />
             <Route path="/admin/overview" element={<OverviewPage />} />
+            <Route path="/admin/answers" element={<AnswersPage />} />
             <Route path="/admin/activity" element={<ActivityPage />} />
           </>
         )}
