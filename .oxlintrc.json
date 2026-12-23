@@ -28,5 +28,39 @@
     "**/node_modules/**",
     "data/**",
     "artifacts/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "apps/api/src/modules/**/*.ts",
+        "apps/api/src/middleware/**/*.ts",
+        "apps/api/src/common/**/*.ts",
+        "apps/api/src/app.express.ts"
+      ],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 150,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "max-lines-per-function": [
+          "error",
+          {
+            "max": 40,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    }
   ]
 }

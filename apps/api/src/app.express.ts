@@ -1,0 +1,47 @@
+/**
+ * What: builds the Express app. Read top to bottom: this is the exact order
+ *   every request goes through.
+ * Called by: server.express.ts (to listen), tests (supertest, no port needed).
+ * Calls: middleware/*, each module's router.
+ *
+ * Request path, e.g. POST /api/auth/login:
+ *   requestId -> requestLogger -> helmet -> cors -> json body (max 1 MB)
+ *   -> apiRateLimit -> /api/auth router (loginRateLimit -> validateBody
+ *   -> controller) -> [if nothing matched] notFoundHandler
+ *   -> [if anything threw] errorHandler
+ *
+ * TEMPORARY NAME (23 Dec 2026): the Fastify app (app.ts) still serves :8000
+ * while modules move here one by one; when all have moved this file becomes
+ * app.ts and Fastify is deleted.
+ */
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { apiRateLimit } from './middleware/rate-limit.js';
+import { requestId } from './middleware/request-id.js';
+import { requestLogger } from './middleware/request-logger.js';
+import { authRouter } from './modules/auth/index.js';
+
+const BODY_LIMIT = '1mb'; // uploads use multipart (own limit), not JSON
+
+export function createApp(): Express {
+  const app = express();
+  app.disable('x-powered-by'); // don't advertise the framework
+
+  app.use(requestId);
+  app.use(requestLogger);
+  app.use(helmet()); // security headers (no sniffing, no framing, …)
+  app.use(cors({ origin: [/localhost/, /127\.0\.0\.1/] }));
+  app.use(express.json({ limit: BODY_LIMIT }));
+  app.use(apiRateLimit());
+
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.use('/api/auth', authRouter());
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
