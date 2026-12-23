@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { normaliseQuestion } from '@esg/shared';
 import { splitCount } from './generate-examples.js';
-import { isQuestion, isStatement, reasonToDrop } from './qa-checks.js';
+import {
+  isQuestion,
+  isStatement,
+  namesTheRow,
+  rowValueKeys,
+  reasonToDrop,
+} from './qa-checks.js';
 
 // Cases are real teacher replies from the first run (23 Dec).
 describe('isStatement', () => {
@@ -75,5 +81,50 @@ describe('splitCount', () => {
   it('70 / 20 / 10', () => {
     expect(splitCount(40)).toEqual({ qa: 28, notFound: 8, refuse: 4 });
     expect(splitCount(20)).toEqual({ qa: 14, notFound: 4, refuse: 2 });
+  });
+});
+
+// Real rows and teacher questions from the org01 v11 run (23 Dec).
+describe('namesTheRow', () => {
+  const chn =
+    'facility_code: FAC-CHN; month: 2025-08; electricity_kwh: 425370; ' +
+    'diesel_litres: 8940; water_kl: 6430; waste_kg: 38560';
+  const del =
+    'facility_code: FAC-DEL; name: Delhi Office; city: Delhi; ' +
+    'type: Office; floor_area_m2: 1600';
+  it('drops a row question that does not say which facility', () => {
+    const q = 'How much electricity did the facility consume in August 2025?';
+    expect(namesTheRow(q, chn)).toBe(false);
+  });
+  it('drops a row question with only the year (which month?)', () => {
+    const q = 'What is the electricity_kwh for FAC-CHN in 2025?';
+    expect(namesTheRow(q, chn)).toBe(false);
+  });
+  it('keeps a row question with the code or the name', () => {
+    const q = 'How much diesel did FAC-CHN use in August 2025?';
+    expect(namesTheRow(q, chn)).toBe(true);
+    expect(
+      namesTheRow('What is the floor area of the Delhi Office?', del),
+    ).toBe(true);
+  });
+  it('lets ordinary text through', () => {
+    const sop =
+      'Monthly data must be entered in the ESG platform by the ' +
+      '7th working day; late entries need the site head: sign-off.';
+    expect(namesTheRow('When must monthly data be entered?', sop)).toBe(true);
+  });
+});
+
+describe('rowValueKeys', () => {
+  it('lists the columns worth a question (real Monthly_Data row)', () => {
+    const row =
+      'facility_code: FAC-CHN; month: 2025-08; electricity_kwh: 425370; ' +
+      'diesel_litres: 8940; water_kl: 6430; waste_kg: 38560';
+    expect(rowValueKeys(row)).toEqual([
+      'electricity_kwh',
+      'diesel_litres',
+      'water_kl',
+      'waste_kg',
+    ]);
   });
 });

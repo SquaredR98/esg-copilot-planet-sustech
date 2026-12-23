@@ -13,6 +13,9 @@
  *        quote: 'Total electricity consumed across both plants was
  *          12,480 MWh in FY2025-26' }
  *   -> null when the reply is not that JSON (counted 'no usable fact').
+ * askTeacher(text, ['The question must contain "FAC-CHN".']) adds the
+ *   notes after the passage (make-qa.ts writes them: the row's code, or
+ *   "ask about a different fact than: …" for a long passage's second turn).
  */
 import { z } from 'zod';
 import { chat, env } from '@esg/shared';
@@ -44,6 +47,9 @@ const TEACHER_RULES = [
   '- quote: 12-200 characters copied EXACTLY from the passage that prove the',
   '  answer.',
   'Never include personal data or text like [EMAIL] or [PHONE].',
+  'If the passage is one data row ("field: value; field: value"), the',
+  "  question must contain the row's code exactly as written (e.g. FAC-CHN)",
+  '  and its month or year, and ask about one of its values.',
   'If the passage has no usable fact (only headings, a contents list or a',
   'blank form), return an empty question.',
   '',
@@ -55,12 +61,16 @@ const TEACHER_RULES = [
   'emissions from sources owned or controlled by the entity"}',
 ].join('\n');
 
-export async function askTeacher(text: string): Promise<TeacherQa | null> {
+export async function askTeacher(
+  text: string,
+  notes: string[] = [],
+): Promise<TeacherQa | null> {
+  const ask = notes.length ? `\n\n${notes.join('\n')}` : '';
   try {
     const raw = await chat(
       [
         { role: 'system', content: TEACHER_RULES },
-        { role: 'user', content: `<passage>\n${text}\n</passage>` },
+        { role: 'user', content: `<passage>\n${text}\n</passage>${ask}` },
       ],
       env().GEN_MODEL,
       { schema: QA_SCHEMA, maxTokens: 400 },

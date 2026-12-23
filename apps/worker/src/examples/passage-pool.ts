@@ -6,11 +6,15 @@
  *   - only 'all_staff' / 'public' passages: anything trained into the model
  *     can be pulled out by ANY user, so restricted files (e.g. 'finance')
  *     stay search-only
- *   - at least 200 characters (shorter ones rarely hold a whole fact)
- *   - the version's own files first, then the shared library if asked;
- *     each group shuffled, so a re-run picks other passages
- * Example (real, org01 v3): own = 1 passage (the 273-char energy note),
- *   then library passages from the 4 BRSR / GRI PDFs.
+ *   - at least 200 characters (shorter ones rarely hold a whole fact),
+ *     but a spreadsheet row needs only 80: one row is one record, e.g.
+ *     'Facility ID: FAC-PUNE; Month: 2025-04; Electricity kWh: 621960; …'
+ *   - an own passage of 600+ characters comes twice (second: true), so the
+ *     teacher writes a second question about a different fact in it
+ *   - order: own passages, own second copies, then the shared library if
+ *     asked; each group shuffled, so a re-run picks other passages
+ * Example (real, org01 v11, 23 Dec): 60 own passages (39 of them xlsx rows),
+ *   5 of them long -> 65 pool entries before the library.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { env } from '@esg/shared';
@@ -18,12 +22,15 @@ import { db, passage, sourceFile } from '@esg/shared/db';
 
 export const TRAINABLE_GROUPS = ['all_staff', 'public'];
 const MIN_PASSAGE_CHARS = 200;
+const MIN_ROW_CHARS = 80;
+const LONG_PASSAGE_CHARS = 600;
 
 export type PoolPassage = {
   id: string;
   text: string;
   fileId: string;
   page: number | null;
+  second?: boolean; // ask for a different fact than the first question
 };
 
 const cols = {
@@ -49,7 +56,10 @@ export async function passagePool(
   const library = includeLibrary
     ? await select(eq(passage.customerId, env().SHARED_CUSTOMER_ID))
     : [];
-  return [...shuffle(own), ...shuffle(library)];
+  const seconds = own
+    .filter((p) => p.text.length >= LONG_PASSAGE_CHARS)
+    .map((p) => ({ ...p, second: true }));
+  return [...shuffle(own), ...shuffle(seconds), ...shuffle(library)];
 }
 
 function select(where: ReturnType<typeof and>) {
@@ -61,7 +71,8 @@ function select(where: ReturnType<typeof and>) {
       and(
         where,
         inArray(passage.accessGroup, TRAINABLE_GROUPS),
-        sql`length(${passage.text}) >= ${MIN_PASSAGE_CHARS}`,
+        sql`length(${passage.text}) >= case when ${passage.sheet} is null
+          then ${MIN_PASSAGE_CHARS}::int else ${MIN_ROW_CHARS}::int end`,
         eq(sourceFile.deleted, false),
       ),
     );

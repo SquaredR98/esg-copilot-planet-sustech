@@ -4,6 +4,8 @@
  * Called by: generate-examples.ts. Calls: teacher.ts, qa-checks.ts.
  *
  * Tries up to 2 passages per wanted example (spares for dropped replies).
+ * A pool entry marked second (a long passage, see passage-pool.ts) gets
+ *   the first question it produced, so the teacher picks another fact.
  * Example (real, org01 v3, 28 wanted): 29 tried, 28 kept,
  *   1 dropped 'no usable fact'.
  * The stored example is exactly what chat would send the model (prompt)
@@ -22,7 +24,7 @@ import {
 import type { Hit } from '@esg/shared/db';
 import { baseRow, type ExampleRow, type GenContext } from './context.js';
 import type { PoolPassage } from './passage-pool.js';
-import { reasonToDrop } from './qa-checks.js';
+import { reasonToDrop, rowIds, rowValueKeys } from './qa-checks.js';
 import { askTeacher, type TeacherQa } from './teacher.js';
 
 export type MadeQa = { question: string; p: PoolPassage; quote: string };
@@ -30,14 +32,16 @@ export type MadeQa = { question: string; p: PoolPassage; quote: string };
 export async function makeQa(ctx: GenContext, pool: PoolPassage[], n: number) {
   const rows: ExampleRow[] = [];
   const made: MadeQa[] = [];
+  const firstQuestion = new Map<string, string>(); // passage id -> question
   for (const p of pool.slice(0, n * 2)) {
     if (made.length >= n) break;
     ctx.progress.tried();
-    const qa = await askTeacher(p.text);
+    const qa = await askTeacher(p.text, notesFor(p, firstQuestion));
     const reason = reasonToDrop(qa, p.text, ctx.seen);
     if (reason) ctx.progress.drop(reason);
     else {
       ctx.seen.add(normaliseQuestion(qa!.question));
+      firstQuestion.set(p.id, qa!.question);
       rows.push(await toQaRow(ctx, qa!, p));
       made.push({ question: qa!.question, p, quote: qa!.quote });
       ctx.progress.kept();
@@ -46,6 +50,25 @@ export async function makeQa(ctx: GenContext, pool: PoolPassage[], n: number) {
   }
   return { rows, made };
 }
+
+/** Extra instructions for this passage (see teacher.ts). */
+function notesFor(p: PoolPassage, firstQuestion: Map<string, string>) {
+  const notes: string[] = [];
+  const [code] = rowIds(p.text);
+  if (code)
+    notes.push(
+      `This is the data row for ${code}. The question must contain ` +
+        `"${code}" exactly, and the row's month or year. ` +
+        `Ask about its ${pickOne(rowValueKeys(p.text)).replace(/_/g, ' ')}.`,
+    );
+  const avoid = p.second ? firstQuestion.get(p.id) : undefined;
+  if (avoid) notes.push(`Ask about a different fact than: ${avoid}`);
+  return notes;
+}
+
+/** A random column, so a run asks about diesel and water, not only kWh. */
+const pickOne = (keys: string[]) =>
+  keys[Math.floor(Math.random() * keys.length)] ?? 'values';
 
 async function toQaRow(ctx: GenContext, qa: TeacherQa, p: PoolPassage) {
   const hits = await withGold(await search(ctx.scope, qa.question), p.id);
