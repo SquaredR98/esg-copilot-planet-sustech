@@ -15,14 +15,15 @@ import { toast } from 'sonner';
 import { askQuestion, startConversation } from '../chat.api';
 import type { Turn } from '../chat.types';
 
-export function useChat() {
+/** modelVersion: the version picked above the chat (none = default). */
+export function useChat(modelVersion?: string) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const mutation = useMutation({
     mutationFn: async (question: string) => {
       let id = conversationId;
       if (!id) {
-        id = await startConversation();
+        id = await startConversation(modelVersion);
         setConversationId(id);
       }
       return askQuestion(id, question);

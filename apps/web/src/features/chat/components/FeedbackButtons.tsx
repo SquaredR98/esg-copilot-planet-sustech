@@ -52,7 +52,7 @@ export function FeedbackButtons({ messageId }: { messageId?: string }) {
             onChange={(e) => setReason(e.target.value)}
           />
           <Button size="sm" disabled={done} onClick={() => save(-1)}>
-            Send
+            Send feedback
           </Button>
         </div>
       )}

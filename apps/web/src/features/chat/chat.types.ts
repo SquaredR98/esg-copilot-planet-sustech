@@ -13,5 +13,13 @@ import type { ChatAnswer } from '@esg/shared/schemas';
 export type { ChatAnswer };
 export type Source = ChatAnswer['sources'][number];
 
+/** A model version as GET /api/models lists it (fields chat uses). */
+export interface ChatModel {
+  id: string; // 'org01-esg-v3' or 'base'
+  status: string;
+  shared: boolean; // the shared base model
+  scores: Record<string, number>; // overall: share of test questions right
+}
+
 export type Turn =
   { role: 'user'; text: string } | { role: 'assistant'; answer: ChatAnswer };

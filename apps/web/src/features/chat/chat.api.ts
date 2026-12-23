@@ -12,14 +12,21 @@
  *     file in a new tab at page 1
  */
 import { api, getToken } from '@/lib/api';
-import type { ChatAnswer } from './chat.types';
+import type { ChatAnswer, ChatModel } from './chat.types';
 
-export async function startConversation() {
+/** modelVersion: the version picked in chat; none = the server's default. */
+export async function startConversation(modelVersion?: string) {
   const r = await api<{ conversationId: string }>('/api/conversations', {
     method: 'POST',
-    json: {},
+    json: modelVersion ? { modelVersion } : {},
   });
   return r.conversationId;
+}
+
+/** Versions a user may chat with: published, own or shared. */
+export async function fetchChatModels() {
+  const all = await api<ChatModel[]>('/api/models');
+  return all.filter((m) => m.status === 'published');
 }
 
 export const askQuestion = (conversationId: string, question: string) =>
