@@ -8,12 +8,12 @@
  *   text): then the answer IS in the sources, and "not found" would teach
  *   the wrong thing. Real, org01 v3: 8 tried, 7 kept, 1 dropped
  *   'answer also in another file'.
- * Its split key differs from its qa twin ('<question> #not_found'), so
- *   the pair is not always in the same split.
+ * Same split as its qa twin (both from splitFor(question)): the same
+ *   question text must never be in train AND test. (Before 23 Dec it used
+ *   another key, and 1 org01 question ended up in both.)
  */
 import { buildMessages, buildTarget, quoteInPassage } from '@esg/shared';
 import { search, toPromptPassage } from '@esg/shared/db';
-import { splitFor } from '@esg/shared';
 import { baseRow, type ExampleRow, type GenContext } from './context.js';
 import type { MadeQa } from './make-qa.js';
 
@@ -29,7 +29,6 @@ export async function makeNotFound(ctx: GenContext, from: MadeQa[]) {
     else {
       rows.push({
         ...baseRow(ctx, 'not_found', question),
-        split: splitFor(`${question} #not_found`),
         answer: '',
         contextIds: hits.map((h) => h.passage.id),
         prompt: buildMessages(question, hits.map(toPromptPassage)),
