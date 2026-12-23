@@ -94,8 +94,13 @@ upload the starter files on the Data page. Demo users:
 ## Test
 
 ```bash
-pnpm check     # format, 80-column limit, lint, types, 212 unit + API tests
+pnpm check     # format, 80-column limit, lint, types, then all tests:
+               # 230 TypeScript (shared, web, worker, API) + 6 Python
 ```
+
+- **Trainer tests** (`training/tests`, also run by `pnpm check`) need
+  [uv](https://docs.astral.sh/uv/); the job-claim test uses the local
+  database and is skipped if it is not running.
 
 - **Model test set:** Studio → Models → **Run tests** (or
   `POST /api/models/:id/test-runs`); new versions are tested automatically.

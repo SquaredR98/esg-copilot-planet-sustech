@@ -9,10 +9,15 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { fetchChatModels } from '../chat.api';
+import type { ChatModel } from '../chat.types';
 
 export function useChatModels() {
   const q = useQuery({ queryKey: ['chat-models'], queryFn: fetchChatModels });
   const models = q.data ?? [];
-  const own = models.find((m) => !m.shared);
-  return { models, defaultId: (own ?? models[0])?.id };
+  return { models, defaultId: defaultModelId(models) };
+}
+
+/** Own published version first, else the first (shared base). */
+export function defaultModelId(models: ChatModel[]) {
+  return (models.find((m) => !m.shared) ?? models[0])?.id;
 }

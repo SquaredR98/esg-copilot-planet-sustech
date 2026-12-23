@@ -9,13 +9,14 @@
     "dev:web": "pnpm --filter @esg/web dev",
     "db:push": "pnpm --filter @esg/shared db:push",
     "seed": "pnpm --filter @esg/api seed",
-    "test": "pnpm -r --if-present test",
+    "test": "pnpm -r --if-present test && pnpm test:py",
     "typecheck": "pnpm -r --if-present typecheck",
     "format": "prettier --write . && uvx ruff format training",
     "format:check": "prettier --check . && uvx ruff format --check training",
     "lint": "oxlint && uvx ruff check training",
     "lines": "node scripts/check-line-length.mjs",
-    "check": "pnpm format:check && pnpm lines && pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm format:check && pnpm lines && pnpm lint && pnpm typecheck && pnpm test",
+    "test:py": "uv run --no-project --with 'psycopg[binary]' python -m unittest discover -s training/tests -t ."
   },
   "devDependencies": {
     "oxlint": "^1.98.0",
