@@ -8,7 +8,13 @@
  *   draft the test set has not seen yet; 'base' too until it has a run)
  */
 import { and, desc, eq, inArray, notExists } from 'drizzle-orm';
-import { appUser, db, modelVersion, testRun } from '@esg/shared/db';
+import {
+  appUser,
+  db,
+  modelVersion,
+  testRun,
+  trainingJob,
+} from '@esg/shared/db';
 
 export async function findModel(id: string) {
   const [row] = await db()
@@ -63,4 +69,14 @@ export async function modelsWithoutRun(testSetVersion: string) {
     )
     .orderBy(modelVersion.createdAt);
   return rows.map((r) => r.id);
+}
+
+/** True while any training job is queued or running (the GPU is busy). */
+export async function isTraining() {
+  const rows = await db()
+    .select({ id: trainingJob.id })
+    .from(trainingJob)
+    .where(inArray(trainingJob.status, ['queued', 'running']))
+    .limit(1);
+  return rows.length > 0;
 }
