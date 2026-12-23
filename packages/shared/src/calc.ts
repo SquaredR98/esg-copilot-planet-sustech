@@ -1,6 +1,13 @@
 /**
  * Rule 2: code does the maths. The LLM may explain these results but never
  * produces a number. decimal.js avoids float surprises (0.1 + 0.2 !== 0.3).
+ *
+ * Factors come from data/samples/emission_factors.csv (the starter folder's
+ * file, EXAMPLE values). Each factor keeps its CSV row, so an answer can
+ * cite it like any other source: 'emission_factors.csv row 3'.
+ * Example (real, starter question Q07): Pune, April 2025, 621,960 kWh:
+ *   computeEmissions(621960, 'kWh', lookupFactor('GRID_ELEC', 'IN', 2025))
+ *   -> tCo2e '441.592', formula '621960 kWh x 0.71 kgCO2e/kWh = …'
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +23,10 @@ export interface Factor {
   year: number;
   value: Decimal;
   unit: string; // e.g. kgCO2e/kWh
-  sourceFile: string;
-  loc: string;
+  method: string; // 'location' for grid electricity, '' for fuels
+  publisher: string; // e.g. 'CEA CO2 Baseline Database'
+  file: string; // 'emission_factors.csv'
+  row: number; // CSV row as a spreadsheet shows it (header = row 1)
 }
 
 export class FactorNotFound extends Error {}
@@ -37,22 +46,36 @@ const UNITS: Record<string, [string, number]> = {
   kilolitre: ['litre', 1_000],
 };
 
-export function parseFactorsCsv(csv: string): Factor[] {
+/** 'a,"b, c",d' -> ['a', 'b, c', 'd'] (quoted fields may hold commas) */
+export function splitCsvLine(line: string): string[] {
+  return [...line.matchAll(/(?:^|,)(?:"([^"]*)"|([^,]*))/g)].map((m) =>
+    (m[1] ?? m[2] ?? '').trim(),
+  );
+}
+
+export function parseFactorsCsv(
+  csv: string,
+  file = 'emission_factors.csv',
+): Factor[] {
   const [header, ...lines] = csv.trim().split(/\r?\n/);
-  const cols = header!.split(',');
-  return lines.filter(Boolean).map((line) => {
-    const r = Object.fromEntries(
-      line.split(',').map((v, i) => [cols[i], v.trim()]),
-    );
-    return {
-      factorCode: r.factor_code!.toUpperCase(),
-      region: r.region!.toUpperCase(),
-      year: Number(r.year),
-      value: new Decimal(r.value!),
-      unit: r.unit!,
-      sourceFile: r.source_file!,
-      loc: r.loc!,
-    };
+  const cols = splitCsvLine(header!);
+  return lines.flatMap((line, i) => {
+    if (!line.trim()) return [];
+    const cells = splitCsvLine(line);
+    const r = Object.fromEntries(cols.map((c, j) => [c, cells[j] ?? '']));
+    return [
+      {
+        factorCode: r.factor_code!.toUpperCase(),
+        region: r.region!.toUpperCase(),
+        year: Number(r.year),
+        value: new Decimal(r.value!),
+        unit: r.unit!,
+        method: r.method ?? '',
+        publisher: r.source_publisher ?? '',
+        file,
+        row: i + 2,
+      },
+    ];
   });
 }
 

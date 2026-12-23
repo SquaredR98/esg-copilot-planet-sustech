@@ -46,3 +46,25 @@ describe('calc (Rule 2)', () => {
   });
   it('percent change', () => expect(percentChange(200, 150)).toBe('-25.00'));
 });
+
+describe('factor table (starter emission_factors.csv)', () => {
+  it('reads every row with its row number and publisher', () => {
+    const f = lookupFactor('GRID_ELEC', 'IN', 2025, factors);
+    expect(f).toMatchObject({
+      row: 3,
+      method: 'location',
+      publisher: 'CEA CO2 Baseline Database',
+      file: 'emission_factors.csv',
+    });
+    expect(factors).toHaveLength(5);
+  });
+  it('starter Q07: Pune April 2025 = 441.59 tCO2e', () => {
+    const f = lookupFactor('GRID_ELEC', 'IN', 2025, factors);
+    expect(computeEmissions(621960, 'kWh', f).tCo2e).toBe('441.592');
+  });
+  it('India grid without a year is ambiguous (2024 and 2025)', () => {
+    expect(() => lookupFactor('GRID_ELEC', 'IN', null, factors)).toThrow(
+      /Ambiguous/,
+    );
+  });
+});
