@@ -69,6 +69,22 @@ describe('parseFile', () => {
       row: 2,
     });
   });
+
+  it('md: one unit per ## section, each led by the # title', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'esg-'));
+    const file = path.join(dir, 'f.md');
+    await writeFile(
+      file,
+      '# Kestrel Summary\nIntro.\n\n## Water\nRecycled 71 percent.\n',
+    );
+    const r = await parseFile(file);
+    expect(r.units).toHaveLength(2);
+    expect(r.units[1]).toEqual({
+      text: 'Kestrel Summary – Water\nRecycled 71 percent.',
+      page: 1,
+      section: 'Water',
+    });
+  });
 });
 
 describe('cleaning', () => {
