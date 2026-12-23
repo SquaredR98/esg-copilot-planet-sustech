@@ -24,7 +24,9 @@ import { HttpError } from '../common/http-error.js';
 
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message, issues: err.issues });
+    res
+      .status(err.status)
+      .json({ error: err.message, issues: err.issues, ...err.details });
     return;
   }
   // multer (uploads): too large -> 413, anything else about the form -> 400

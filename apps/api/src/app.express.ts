@@ -24,6 +24,8 @@ import { requestLogger } from './middleware/request-logger.js';
 import { authRouter } from './modules/auth/index.js';
 import { dataRouter } from './modules/data/index.js';
 import { examplesRouter } from './modules/examples/index.js';
+import { modelsRouter } from './modules/models/index.js';
+import { trainingRouter } from './modules/training/index.js';
 
 const BODY_LIMIT = '1mb'; // uploads use multipart (own limit), not JSON
 
@@ -44,6 +46,8 @@ export function createApp(): Express {
   app.use('/api/auth', authRouter());
   app.use('/api', dataRouter());
   app.use('/api', examplesRouter());
+  app.use('/api', trainingRouter());
+  app.use('/api', modelsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -11,31 +11,17 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { db, trainingExample } from '@esg/shared/db';
 import { createApp } from '../../app.express.js';
-import { signToken } from '../auth/index.js';
+import {
+  as,
+  ORG01_ADMIN,
+  ORG01_ANALYST,
+  ORG02_ADMIN,
+} from '../../test/tokens.js';
 
-const ORG01_ADMIN = signToken({
-  id: 'u_3a53d5f3a867',
-  customerId: 'org01',
-  role: 'admin',
-  accessGroups: ['all_staff', 'finance'],
-});
-const ORG01_ANALYST = signToken({
-  id: 'u_52d33871fbe8',
-  customerId: 'org01',
-  role: 'analyst',
-  accessGroups: ['all_staff'],
-});
-const ORG02_ADMIN = signToken({
-  id: 'u_3eb41d75069a',
-  customerId: 'org02',
-  role: 'admin',
-  accessGroups: ['all_staff'],
-});
 const V3 = 'dsv_dd2bf7f8d093';
 const APPROVED = 'ex_b65cdd60087f';
 
 const app = createApp();
-const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 const examplesOf = (v: string) => `/api/versions/${v}/examples`;
 
 describe('who may call what', () => {

@@ -9,26 +9,12 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.express.js';
-import { signToken } from '../auth/index.js';
+import { as, ORG01_ANALYST, ORG02_ADMIN } from '../../test/tokens.js';
 
-// Real seeded users (see packages/shared seed).
-const ORG01_ANALYST = signToken({
-  id: 'u_52d33871fbe8',
-  customerId: 'org01',
-  role: 'analyst',
-  accessGroups: ['all_staff'],
-});
-const ORG02_ADMIN = signToken({
-  id: 'u_3eb41d75069a',
-  customerId: 'org02',
-  role: 'admin',
-  accessGroups: ['all_staff'],
-});
 const ORG01_DATASET = 'ds_61d74b93d4af';
 const ORG01_FILE = 'f_908e9356ce0d';
 
 const app = createApp();
-const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 describe('who may call what', () => {
   it('no token -> 401, analyst -> 403 on admin routes', async () => {

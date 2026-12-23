@@ -49,8 +49,8 @@ export const AskRequest = z.object({
 
 export const StartTrainingRequest = z.object({
   datasetVersionId: z.string(),
+  // Only named presets (presets.json): the trainer runs PRESETS[preset].
   preset: z.enum(['quick', 'standard']).default('quick'),
-  advanced: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ExamplePatch = z.object({
