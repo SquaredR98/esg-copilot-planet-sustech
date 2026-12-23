@@ -22,6 +22,7 @@ import { apiRateLimit } from './middleware/rate-limit.js';
 import { requestId } from './middleware/request-id.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { authRouter } from './modules/auth/index.js';
+import { dataRouter } from './modules/data/index.js';
 
 const BODY_LIMIT = '1mb'; // uploads use multipart (own limit), not JSON
 
@@ -40,6 +41,7 @@ export function createApp(): Express {
     res.json({ ok: true });
   });
   app.use('/api/auth', authRouter());
+  app.use('/api', dataRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
