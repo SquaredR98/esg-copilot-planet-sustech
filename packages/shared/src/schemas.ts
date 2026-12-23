@@ -37,6 +37,8 @@ export const ChatAnswer = z.object({
   sources: z.array(Source),
   helperCalls: z.array(HelperCall),
   requestId: z.string(),
+  // Sentences taken out because the sources did not back them (shown to user)
+  removedStatements: z.array(z.string()).optional(),
 });
 export type ChatAnswer = z.infer<typeof ChatAnswer>;
 

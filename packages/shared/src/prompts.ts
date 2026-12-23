@@ -40,6 +40,44 @@ export const NOT_FOUND_TEXT = 'I could not find this in the trained data.';
 export const OFF_TOPIC_TEXT =
   "I can only help with ESG and your organisation's documents.";
 
+export const SMALL_TALK_TEXT =
+  'Hello! I answer questions about ESG reporting (BRSR, GRI) and your ' +
+  'organisation\'s documents, with sources. For example: "What does BRSR ' +
+  'Principle 6 cover?"';
+
+/**
+ * Greetings and thanks: answered with SMALL_TALK_TEXT before any search, so
+ * "Hi" never turns into a summary of whatever passages came closest.
+ */
+const SMALL_TALK = [
+  'hi',
+  'hii+',
+  'hello',
+  'hey',
+  'hiya',
+  'good (morning|afternoon|evening)',
+  'thanks?( you)?( so much)?',
+  'thank you',
+  'ok(ay)?',
+  'cool',
+  'bye',
+  'goodbye',
+  'how are you( doing)?',
+  'who are you',
+  'what can you do',
+];
+const SMALL_TALK_RE = new RegExp(
+  `^ *(${SMALL_TALK.join('|')})( there| again| bot| assistant)? *$`,
+);
+
+export function isSmallTalk(q: string): boolean {
+  const s = q
+    .toLowerCase()
+    .replace(/[^a-z ]/g, ' ')
+    .replace(/\s+/g, ' ');
+  return SMALL_TALK_RE.test(s);
+}
+
 export interface PromptPassage {
   file: string;
   page?: number | null;

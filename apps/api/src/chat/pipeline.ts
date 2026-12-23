@@ -15,6 +15,12 @@
 import {
   buildMessages,
   chat,
+  bestQuote,
+  MIN_WORD_SUPPORT,
+  splitSentences,
+  wordSupport,
+  isSmallTalk,
+  SMALL_TALK_TEXT,
   LLMUnavailable,
   MODEL_REPLY_SCHEMA,
   NOT_FOUND_TEXT,
@@ -28,8 +34,10 @@ import {
 import type { Principal } from '../auth.js';
 import { search, toPromptPassage, type Hit } from '@esg/shared/db';
 
-// below this, retrieval counts as empty -> not_found (tune on the test set)
-const MIN_RELEVANCE = 0.35;
+// Best search score below this = nothing relevant -> not_found. Measured on
+// 23 Dec: greetings/off-topic topped out at 0.591, ESG questions started at
+// 0.663 (see planning step 012). Re-tune on the test set.
+export const MIN_RELEVANCE = 0.6;
 
 interface Args {
   principal: Principal;
@@ -48,10 +56,12 @@ export async function answer(a: Args): Promise<ChatAnswer> {
     sources: [] as Source[],
     helperCalls: [],
   };
-  const hits = (await search(a.principal, a.question)).filter(
-    (h) => h.score >= MIN_RELEVANCE,
-  );
-  if (hits.length === 0)
+  if (isSmallTalk(a.question))
+    return { ...base, answer: SMALL_TALK_TEXT, status: 'needs_clarification' };
+  // Gate on the BEST match: if nothing is close in meaning, nothing is
+  // relevant. Keyword hits may score lower and still be the right page.
+  const hits = await search(a.principal, a.question);
+  if (Math.max(0, ...hits.map((h) => h.score)) < MIN_RELEVANCE)
     return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
 
   const ctx = hits.map(toPromptPassage);
@@ -95,35 +105,74 @@ export async function answer(a: Args): Promise<ChatAnswer> {
     };
   }
 
-  // status "answered": every quote must really be in the passage it names
-  const body = reply.answer;
-  const sources: Source[] = [];
+  // status "answered". The model's [n] and quotes are only hints: a small
+  // model rarely copies text exactly. The server decides what is shown:
+  //  1. each answer sentence must be backed by ONE retrieved passage
+  //     (numbers present, most words present: verify.ts wordSupport);
+  //  2. its citation quote is that passage's best sentence, or the model's
+  //     own quote when it really is in that passage;
+  //  3. unbacked sentences are removed (partial); none left -> not_found.
+  const modelQuote = new Map<number, string>();
   for (const c of reply.citations) {
     const hit = hits[c.source - 1];
-    if (hit)
-      sources.push(
-        toSource(
-          c.source,
-          hit,
-          c.quote,
-          quoteInPassage(c.quote, hit.passage.text),
-        ),
-      );
+    if (hit && quoteInPassage(c.quote, hit.passage.text))
+      modelQuote.set(c.source, c.quote);
   }
 
-  const verified = new Set(sources.filter((s) => s.checked).map((s) => s.id));
-  if (verified.size === 0)
-    return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
-  const cited = new Set(
-    [...body.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
-  );
-  const allCitedVerified = [...cited].every((n) => verified.has(n));
+  const kept: string[] = [];
+  const dropped: string[] = [];
+  const quotes = new Map<number, string>(); // source no -> quote shown
+  for (const raw of splitSentences(reply.answer)) {
+    const sentence = raw.replace(/\s*\[\d+\]/g, '').trim();
+    if (!sentence) continue;
+    // The passage that backs it best; the model's own [n] wins ties.
+    const hinted = new Set(
+      [...raw.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
+    );
+    let bestN = 0;
+    let bestScore = MIN_WORD_SUPPORT;
+    hits.forEach((h, i) => {
+      const score =
+        wordSupport(sentence, h.passage.text) + (hinted.has(i + 1) ? 0.01 : 0);
+      if (score >= bestScore) [bestN, bestScore] = [i + 1, score];
+    });
+    if (!bestN) {
+      dropped.push(sentence);
+      continue;
+    }
+    if (!quotes.has(bestN))
+      quotes.set(
+        bestN,
+        modelQuote.get(bestN) ??
+          bestQuote(sentence, hits[bestN - 1]!.passage.text),
+      );
+    kept.push(`${sentence} [${bestN}]`);
+  }
+  if (kept.length === 0)
+    return {
+      ...base,
+      answer: NOT_FOUND_TEXT,
+      status: 'not_found',
+      removedStatements: dropped,
+    };
 
+  const sources = [...quotes.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([n, quote]) =>
+      toSource(
+        n,
+        hits[n - 1]!,
+        quote,
+        quoteInPassage(quote, hits[n - 1]!.passage.text),
+      ),
+    )
+    .filter((s) => s.checked);
   return {
     ...base,
-    answer: body.trim(),
-    status: allCitedVerified ? 'answered' : 'partial',
-    sources: sources.filter((s) => s.checked),
+    answer: kept.join(' '),
+    status: dropped.length === 0 ? 'answered' : 'partial',
+    sources,
+    removedStatements: dropped,
   };
 }
 
