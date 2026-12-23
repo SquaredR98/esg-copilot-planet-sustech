@@ -23,6 +23,7 @@ import { requestId } from './middleware/request-id.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { authRouter } from './modules/auth/index.js';
 import { dataRouter } from './modules/data/index.js';
+import { examplesRouter } from './modules/examples/index.js';
 
 const BODY_LIMIT = '1mb'; // uploads use multipart (own limit), not JSON
 
@@ -42,6 +43,7 @@ export function createApp(): Express {
   });
   app.use('/api/auth', authRouter());
   app.use('/api', dataRouter());
+  app.use('/api', examplesRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -21,3 +21,4 @@
  *   -> status 'ready' + summary. Chat can then find and cite it.
  */
 export { dataRouter } from './data.routes.js';
+export { requireVersion } from './datasets.service.js';
