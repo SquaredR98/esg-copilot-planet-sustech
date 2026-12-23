@@ -32,6 +32,7 @@ import argparse
 import hashlib
 import json
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -44,6 +45,10 @@ PRESETS_FILE = (
     / "presets.json"
 )
 PRESETS = json.loads(PRESETS_FILE.read_text())["presets"]
+
+
+MIN_STEPS = 10  # optimizer steps per epoch, at least
+CANCELLED_EXIT = 3  # exit code the trainer reads as "cancelled"
 
 
 def main() -> None:
@@ -120,6 +125,16 @@ def main() -> None:
         .select(range(min(len(ds["train"]), cfg["max_examples"])))
     )
 
+    # Small datasets: with 16 examples per optimizer step, 36 examples would
+    # be ~2 steps, which learns almost nothing and logs no loss. Shrink the
+    # accumulation so one epoch has at least MIN_STEPS steps. The values
+    # actually used are saved in train_meta.json.
+    per_step = cfg["batch_size"] * cfg["grad_accum"]
+    if len(train) / per_step < MIN_STEPS:
+        cfg["grad_accum"] = max(
+            1, len(train) // (cfg["batch_size"] * MIN_STEPS)
+        )
+
     # --- 4. progress reporting (loss chart + cancel) ------------------------
     class Progress(TrainerCallback):
         def __init__(self):
@@ -157,7 +172,7 @@ def main() -> None:
         max_length=cfg["max_seq_len"],
         completion_only_loss=True,  # learn the answers, not the prompt/sources
         gradient_checkpointing=True,  # trade speed for memory (6GB laptop GPU)
-        logging_steps=5,
+        logging_steps=1,  # a loss point every step (live chart)
         save_steps=50,
         save_total_limit=2,  # checkpoints -> resumable
         eval_strategy="epoch" if args.eval_data else "no",
@@ -178,6 +193,13 @@ def main() -> None:
 
     t0 = time.time()
     trainer.train(resume_from_checkpoint=args.resume or None)
+    if (
+        args.progress_file
+        and (Path(args.progress_file).parent / "CANCEL").exists()
+    ):
+        # Cancelled: save nothing, so a half-trained model is never published.
+        print("cancelled: adapter not saved")
+        sys.exit(CANCELLED_EXIT)
     trainer.save_model(
         str(out)
     )  # saves ONLY the adapter (adapter_model.safetensors)

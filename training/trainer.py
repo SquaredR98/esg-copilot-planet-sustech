@@ -22,6 +22,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from datetime import datetime, timezone
@@ -108,6 +109,47 @@ def unload_ollama():
         print(f"warning: could not unload Ollama models: {e}")
 
 
+TRAIN_SHARE = 0.85  # progress bar: training 0..85%, publishing the rest
+CANCELLED_EXIT = 3  # train_lora.py exits with this when cancelled
+
+
+def set_progress(conn, job_id: str, value: float, note: str):
+    conn.execute(
+        "UPDATE training_job SET progress=%s, logs=logs || %s WHERE id=%s",
+        (value, f"\n== {note}", job_id),
+    )
+
+
+def sync_progress(
+    job_id: str, progress: Path, work: Path, stop: threading.Event
+):
+    """Every 2 s while training runs: copy step + loss from the progress file
+    into the job row (the page polls it), and pass a cancel on to
+    train_lora.py by creating the CANCEL file it checks after every step.
+    Own DB connection: a psycopg connection must not be shared by threads."""
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c:
+        while not stop.wait(2):
+            try:
+                p = json.loads(progress.read_text())
+            except (OSError, ValueError):
+                p = None  # not written yet, or half-written
+            if p and p.get("max_steps"):
+                c.execute(
+                    """UPDATE training_job SET progress=%s, loss_history=%s
+                       WHERE id=%s AND status='running'""",
+                    (
+                        TRAIN_SHARE * p["step"] / p["max_steps"],
+                        Jsonb(p["loss"]),
+                        job_id,
+                    ),
+                )
+            row = c.execute(
+                "SELECT status FROM training_job WHERE id=%s", (job_id,)
+            ).fetchone()
+            if row and row[0] == "cancelled":
+                (work / "CANCEL").touch()
+
+
 def run_job(conn, job):
     job_id, customer_id, dsv_id, base_hf, preset = job
     work = ARTIFACTS / "jobs" / job_id
@@ -151,18 +193,34 @@ def run_job(conn, job):
         text=True,
     )
     logs: list[str] = []
-    while proc.poll() is None:
-        line = proc.stdout.readline()
-        if line:
-            logs.append(line)
-            continue
-        time.sleep(POLL_SECONDS)
-    logs.extend(proc.stdout.readlines())
-    # TODO: move progress sync into a thread so it updates while the
-    #       subprocess is chatty: read `progress` JSON -> UPDATE progress,
-    #       loss_history; if status='cancelled' -> touch work/'CANCEL'
+    stop = threading.Event()
+    sync = threading.Thread(
+        target=sync_progress, args=(job_id, progress, work, stop), daemon=True
+    )
+    sync.start()
+    for line in proc.stdout:  # blocks per line; the thread does the syncing
+        logs.append(line)
+    proc.wait()
+    stop.set()
+    sync.join()
+
+    if proc.returncode == CANCELLED_EXIT or (work / "CANCEL").exists():
+        conn.execute(
+            "UPDATE training_job SET finished_at=%s, logs=%s WHERE id=%s",
+            (
+                now(),
+                "".join(logs[-500:]) + "\ncancelled: nothing published",
+                job_id,
+            ),
+        )
+        print(f"job {job_id} cancelled")
+        return
     if proc.returncode != 0:
         raise RuntimeError("".join(logs[-50:]))
+
+    set_progress(
+        conn, job_id, 0.9, "merging the add-on and converting for Ollama"
+    )
 
     meta = json.loads((adapter_dir / "train_meta.json").read_text())
     subprocess.run(
