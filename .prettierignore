@@ -5,9 +5,9 @@ pnpm-lock.yaml
 coverage/
 
 # Data and model files (large / licensed / customer data)
-data/
-artifacts/
-checkpoints/
+/data/
+/artifacts/
+/checkpoints/
 
 # Python is formatted by ruff (ruff.toml)
 training/
