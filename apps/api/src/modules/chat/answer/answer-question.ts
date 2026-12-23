@@ -10,8 +10,8 @@
  *        (own org + shared library, own access groups; meaning + keyword
  *        search merged; a short follow-up adds the previous question).
  *        Sentences that give orders are cut out (withoutInstructions).
- *      relevance-gate.ts                 -> nothing close: no ESG word in
- *        the question -> refused (off topic), else not_found (isOnTopic)
+ *      before search: no ESG word at all -> refused (off topic, isOnTopic)
+ *      relevance-gate.ts                 -> nothing close -> not_found
  *   3. ask-model.ts                      -> JSON { status, answer, … }
  *   4. check-sentences.ts                -> keep sentences a passage backs
  *   5. pick-quotes.ts                    -> a real quote per source used
@@ -25,7 +25,7 @@
  *     the following month. [1]' (ESG_Data_Collection_SOP.pdf, page 2)
  *   'What is the carbon budget for FY2026-27?' (analyst, not Finance)
  *     -> not_found: the Finance memo is filtered out in search (step 2)
- *   'What is the capital of France?' -> refused (step 2, no ESG word)
+ *   'What is the capital of France?' -> refused (no ESG word, no search)
  */
 import {
   type ChatAnswer,
@@ -81,20 +81,16 @@ export async function answerQuestion(a: AnswerInput): Promise<ChatAnswer> {
     (await lookupAnswer(a.principal, a.question, a.history, base));
   if (direct) return direct;
   const query = searchQuery(a.question, a.history);
+  if (!isOnTopic(query))
+    return { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
   const hits = withoutInstructions(await search(a.principal, query));
-  if (!isRelevant(hits)) return offTopicOrNotFound(query, base);
+  if (!isRelevant(hits))
+    return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
 
   const reply = await askModel(a.question, hits, a.history, a.modelName);
   if (reply === 'unavailable') return passagesOnly(base, hits);
   if (reply?.status !== 'answered') return notAnswered(base, reply);
   return checkedAnswer(base, reply, hits);
-}
-
-/** Nothing close was found: off topic (refused) or not in the data. */
-function offTopicOrNotFound(question: string, base: Base): ChatAnswer {
-  return isOnTopic(question)
-    ? { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' }
-    : { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
 }
 
 /** The model said it can't answer (or its reply was unreadable). */

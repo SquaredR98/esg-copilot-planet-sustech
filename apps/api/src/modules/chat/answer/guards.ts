@@ -10,9 +10,8 @@
  *                         the second line of defence)
  *   isOnTopic             does the question use any ESG / company-data /
  *                         reporting-process word ("our", "quarter")?
- *                         Used only when search found nothing close:
- *                         no such word -> refused (off topic), else
- *                         not_found
+ *                         No such word -> refused (off topic), before
+ *                         any search
  * Called by: answer-question.ts. Tested in guards.test.ts.
  *
  * Examples (real, Vendor_Guidelines.pdf and test questions):
