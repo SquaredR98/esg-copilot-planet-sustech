@@ -24,6 +24,8 @@ checkpoints/
 tools/llama.cpp/
 *.safetensors
 *.gguf
+# …except the published v3 add-on (35 MB), so the result can be checked
+!models/*/adapter_model.safetensors
 
 # The assignment brief itself
 *.docx

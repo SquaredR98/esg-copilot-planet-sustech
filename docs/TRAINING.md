@@ -54,7 +54,8 @@ Dataset version `dsv_0f53f56fbebe` (org01, 7 files) after checks:
 The exact training file of each job is kept with it:
 `artifacts/jobs/<job id>/train.jsonl` (chat-format messages: system prompt,
 the found passages + question, the target JSON answer). Its sha256 is
-recorded as `data_sha256` in the model's `train_meta.json`.
+recorded as `data_sha256` in the model's `train_meta.json`. v3's file is
+committed as `data/training/org01-esg-v3.train.jsonl`.
 
 **Honest gap:** the assignment suggests 2,000–10,000 pairs. We have 75,
 because the starter data is small (7 files, 73 passages) and every example
@@ -157,13 +158,16 @@ Or the script alone, on a saved training file:
 
 ```bash
 training/.venv/bin/python training/train_lora.py \
-  --data artifacts/jobs/tj_5df8d2579179/train.jsonl \
+  --data data/training/org01-esg-v3.train.jsonl \
   --out artifacts/adapters/repeat --preset standard
 ```
 
 ## 6. Model files
 
-Per version in `artifacts/adapters/<version>/`:
+Per version in `artifacts/adapters/<version>/` (not committed). The
+published v3 add-on and its metadata are committed in
+[`models/org01-esg-v3/`](../models/org01-esg-v3/README.md), and its
+training data in `data/training/org01-esg-v3.train.jsonl`:
 
 | File                        | Size   | What                                                |
 | --------------------------- | ------ | --------------------------------------------------- |

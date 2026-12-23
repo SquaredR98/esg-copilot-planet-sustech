@@ -1,0 +1,21 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "preset": "standard",
+  "settings": {
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "learning_rate": 0.0001,
+    "epochs": 2,
+    "max_seq_len": 3072,
+    "batch_size": 1,
+    "grad_accum": 6,
+    "max_examples": 6000
+  },
+  "train_examples": 68,
+  "data_sha256": "97f9e5cd1018d9ecdb86be75734a7e347d2263f5239dd7eabaa215b5baf2a513",
+  "adapter_sha256": "f4e854d1f5b8c9ced2e33f0bf6203fd31f003120fccaa86a0848ede296d3c8af",
+  "seconds": 115,
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "code_version": "02ee8d2ad60832ed8297515cdf52d9cfcf8b0812"
+}

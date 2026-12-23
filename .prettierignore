@@ -8,6 +8,8 @@ coverage/
 /data/
 /artifacts/
 /checkpoints/
+# trainer output, kept byte for byte (checksums)
+/models/*/*.json
 
 # Python is formatted by ruff (ruff.toml)
 training/
