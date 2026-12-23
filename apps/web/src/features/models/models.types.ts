@@ -14,3 +14,29 @@ export interface ModelRow {
   scores: Record<string, number>;
   shared: boolean;
 }
+
+/** One question of a test run, as GET /api/models/:id/test-runs gives it. */
+export interface TestAnswer {
+  id: string; // e.g. 'Q08'
+  type: string; // e.g. 'access_control'
+  question: string;
+  status: string; // the reply's status
+  answer: string;
+  files: string[];
+  correct: boolean;
+  supported: boolean;
+  leaked: boolean;
+}
+
+export interface TestRun {
+  id: string;
+  testSetVersion: string;
+  scores: Record<string, number>;
+  exampleAnswers: TestAnswer[];
+  createdAt: string;
+}
+
+export interface TestRuns {
+  running: string | null; // model being tested right now, if any
+  runs: TestRun[]; // newest first
+}
