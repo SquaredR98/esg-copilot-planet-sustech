@@ -110,9 +110,12 @@ Nothing is cached today. The plan, in Redis:
 
 ### AI capacity
 
-Already built: 60 s timeout, 2 retries with backoff, replies capped at 512
-tokens (`shared/ollama.ts`), and an "AI unavailable" mode that shows the
-best passages instead of an answer (`answer-question.ts`).
+Already built: 60 s timeout, 2 retries with backoff, replies capped at
+1,024 tokens with at most 4 citations of 300 characters (`ask-model.ts`,
+`MODEL_REPLY_SCHEMA`), and an "AI unavailable" mode that shows the best
+passages instead of an answer (`answer-question.ts`). It also covers
+Ollama being down completely: the question can't be embedded, so
+Postgres keyword search alone finds the passages (`searchByWords`).
 
 - **Circuit breaker.** Per model server: after 5 timeouts or errors within
   30 s the breaker opens, and for the next 30 s chat goes straight to the

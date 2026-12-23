@@ -12,6 +12,7 @@
  *   parseModelReply('not json') -> null (the caller treats it as not found)
  */
 import { z } from 'zod';
+import { MAX_QUOTE_CHARS } from '../verify.js';
 
 /**
  * The shape of the model's reply, as JSON Schema. Sent to Ollama as
@@ -27,14 +28,18 @@ export const MODEL_REPLY_SCHEMA = {
       enum: ['answered', 'not_found', 'clarify', 'off_topic'],
     },
     answer: { type: 'string' },
+    // Limits found 23 Dec: unlimited, the base model padded citations
+    // until the reply hit the token limit, the JSON was cut off and a
+    // correct answer became "not found". Ollama enforces both limits.
     citations: {
       type: 'array',
+      maxItems: 4,
       items: {
         type: 'object',
         required: ['source', 'quote'],
         properties: {
           source: { type: 'integer' },
-          quote: { type: 'string' },
+          quote: { type: 'string', maxLength: MAX_QUOTE_CHARS },
         },
       },
     },
