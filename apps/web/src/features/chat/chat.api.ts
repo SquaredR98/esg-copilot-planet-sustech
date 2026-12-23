@@ -11,7 +11,7 @@
  *   openSourceFile('/api/files/f_908e9356ce0d/view?page=1') -> opens the
  *     file in a new tab at page 1
  */
-import { api, getToken } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { ChatAnswer, ChatModel } from './chat.types';
 
 /** modelVersion: the version picked in chat; none = the server's default. */
@@ -36,8 +36,8 @@ export const askQuestion = (conversationId: string, question: string) =>
   });
 
 /**
- * Opening a file needs the login token, which a plain link can't send: so
- * fetch it, then open the downloaded copy (at the cited PDF page).
+ * Opening a file: fetch it (the session cookie goes along), then open the
+ * downloaded copy at the cited PDF page (a blob URL can carry #page=).
  * Returns false if the file can't be opened.
  */
 /** 👍 = 1, 👎 = -1 (+ optional reason) on one saved answer. */
@@ -52,9 +52,7 @@ export const sendFeedback = (v: {
   });
 
 export async function openSourceFile(url: string): Promise<boolean> {
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${getToken()}` },
-  });
+  const res = await fetch(url);
   if (!res.ok) return false;
   const page = new URL(url, location.origin).searchParams.get('page');
   const blobUrl = URL.createObjectURL(await res.blob());

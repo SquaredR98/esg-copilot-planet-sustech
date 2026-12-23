@@ -47,6 +47,7 @@ export const ENDPOINTS: Endpoint[] = [
   e('post', '/api/auth/login', 'anyone', 'Sign in; returns a 1-hour token', {
     body: LoginBody,
   }),
+  e('post', '/api/auth/logout', 'anyone', 'Sign out; clears the cookie'),
   e('get', '/api/datasets', 'admin', 'Datasets of my organisation'),
   e('post', '/api/datasets', 'admin', 'Create a dataset', {
     body: data.CreateDatasetBody,

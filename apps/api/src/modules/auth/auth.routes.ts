@@ -6,9 +6,13 @@
  *   POST /api/auth/login
  *     1. loginRateLimit   5 tries per minute per IP, then 429
  *     2. validateBody     email + password present and sane, else 400
- *     3. login controller -> 200 { accessToken, user } or 401
+ *     3. login controller -> 200 { accessToken, user } + session cookie,
+ *        or 401
+ *   POST /api/auth/logout
+ *     logout controller -> 204, session cookie cleared
  *
- * No `authenticate` here: you can't need a token to get a token.
+ * No `authenticate` here: you can't need a token to get a token, and
+ * logging out with an expired token must still clear the cookie.
  */
 import { Router } from 'express';
 import { loginRateLimit } from '../../middleware/rate-limit.js';
@@ -24,5 +28,6 @@ export function authRouter(): Router {
     validateBody(LoginBody),
     authController.login,
   );
+  router.post('/logout', authController.logout);
   return router;
 }

@@ -57,6 +57,22 @@ describe('authenticate', () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ customerId: 'org01' });
   });
+
+  it('valid token in the session cookie -> same caller', async () => {
+    const r = await request(app)
+      .get('/x')
+      .set('Cookie', `theme=dark; esg_session=${signToken(user('admin'))}`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ customerId: 'org01' });
+  });
+
+  it('forged token in the cookie -> 401', async () => {
+    const forged = jwt.sign({ sub: 'u', cid: 'org02' }, 'not-our-secret');
+    const r = await request(app)
+      .get('/x')
+      .set('Cookie', `esg_session=${forged}`);
+    expect(r.status).toBe(401);
+  });
 });
 
 describe('requireAdmin', () => {

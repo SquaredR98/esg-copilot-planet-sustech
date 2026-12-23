@@ -30,6 +30,26 @@ describe('POST /api/auth/login', () => {
     expect(verifyToken(r.body.accessToken)?.customerId).toBe('org01');
   });
 
+  it('sets the token as an HttpOnly, SameSite=Strict cookie', async () => {
+    const r = await login(createApp(), {
+      email: 'admin@org01.test',
+      password: PASSWORD,
+    });
+    const cookie = String(r.headers['set-cookie']);
+    expect(cookie).toContain(`esg_session=${r.body.accessToken}`);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+    expect(cookie).toMatch(/Path=\/api/);
+  });
+
+  it('logout -> 204 and the cookie is cleared', async () => {
+    const r = await request(createApp()).post('/api/auth/logout');
+    expect(r.status).toBe(204);
+    expect(String(r.headers['set-cookie'])).toMatch(
+      /esg_session=;.*Expires=Thu, 01 Jan 1970/,
+    );
+  });
+
   it('wrong password and unknown email get the SAME reply', async () => {
     const app = createApp();
     const wrong = await login(app, {

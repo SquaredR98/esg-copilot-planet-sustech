@@ -1,9 +1,11 @@
 /**
  * What: who is signed in, shared with every component through useAuth().
- *   login(email, password) -> POST /api/auth/login; keeps the token
- *     (lib/api.ts) and the user (localStorage 'esg.user') so a page reload
- *     stays signed in.
- *   logout() -> forgets both; App.tsx then shows the sign-in page.
+ *   login(email, password) -> POST /api/auth/login; the API sets the
+ *     HttpOnly session cookie (the token never reaches page scripts); the
+ *     user is kept in localStorage 'esg.user' so a page reload stays signed
+ *     in (it holds no secret: name, role, groups).
+ *   logout() -> POST /api/auth/logout clears the cookie, then forgets the
+ *     user; App.tsx then shows the sign-in page.
  *   When any API call answers 401 (the token lasts 1 hour), lib/api.ts
  *     fires SESSION_EXPIRED and this signs out with a toast.
  *
@@ -20,7 +22,7 @@ import {
   type ReactNode,
 } from 'react';
 import { toast } from 'sonner';
-import { api, getToken, SESSION_EXPIRED, setToken } from './api';
+import { api, SESSION_EXPIRED } from './api';
 
 export interface User {
   email: string;
@@ -38,28 +40,30 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | null>(null);
 const USER_KEY = 'esg.user';
+// Earlier versions kept the token here; never again (it's a cookie now).
+localStorage.removeItem('esg.token');
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {
     const raw = localStorage.getItem(USER_KEY);
-    if (!raw || !getToken()) return null;
+    if (!raw) return null;
     const u = JSON.parse(raw) as Partial<User>;
     // Saved by an older version without these fields: sign in again.
     return u.customerName && u.accessGroups ? (u as User) : null;
   });
 
   const login = async (email: string, password: string) => {
-    const r = await api<{ accessToken: string; user: User }>(
-      '/api/auth/login',
-      { method: 'POST', json: { email, password } },
-    );
-    setToken(r.accessToken);
+    const r = await api<{ user: User }>('/api/auth/login', {
+      method: 'POST',
+      json: { email, password },
+    });
     localStorage.setItem(USER_KEY, JSON.stringify(r.user));
     setUser(r.user);
   };
 
   const logout = () => {
-    setToken(null);
+    // Forget the user even if the server can't be reached.
+    void api('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     localStorage.removeItem(USER_KEY);
     setUser(null);
   };
