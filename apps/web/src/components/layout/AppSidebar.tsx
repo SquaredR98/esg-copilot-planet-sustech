@@ -1,3 +1,9 @@
+/**
+ * What: the left sidebar: product name, the links this user may open
+ *   (grouped: Workspace / Training Studio / Admin, from lib/nav.ts) and a
+ *   footer note. Collapses to icons with the button in the top bar.
+ * Used by: AppShell.
+ */
 import { Leaf } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import {

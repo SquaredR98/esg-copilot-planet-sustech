@@ -1,3 +1,12 @@
+/**
+ * What: which page shows for which URL.
+ *   Nobody signed in -> the sign-in page, whatever the URL.
+ *   Analyst          -> /chat only.
+ *   Admin            -> also the Training Studio and Admin pages.
+ *   Any other URL    -> /chat.
+ * The sidebar links for these routes come from lib/nav.ts. The API checks
+ * the role again on every call, so hiding a route here is only for comfort.
+ */
 import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
 import { useAuth } from './lib/auth';

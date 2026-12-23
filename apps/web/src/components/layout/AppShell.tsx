@@ -1,3 +1,11 @@
+/**
+ * What: the frame around every signed-in page: sidebar on the left; top bar
+ *   with the collapse button, the breadcrumb and the profile menu; the page.
+ * Used by: App.tsx.
+ *
+ * Example: on /studio/examples the breadcrumb reads
+ *   "Training Studio > Examples" (group and title from lib/nav.ts).
+ */
 import { Fragment, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import {
@@ -18,7 +26,6 @@ import { AppSidebar } from './AppSidebar';
 import { ProfileMenu } from './ProfileMenu';
 import { cn } from '@/lib/utils';
 
-/** Sidebar + top bar (collapse button, breadcrumb, profile) + page. */
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const page = NAV.find((n) => pathname.startsWith(n.path));

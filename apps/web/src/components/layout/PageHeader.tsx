@@ -1,6 +1,9 @@
+/**
+ * What: title, one-line explanation and optional buttons at the top of a page.
+ * Used by: every page (DataPage, ChatPage, ModelsPage, …).
+ */
 import type { ReactNode } from 'react';
 
-/** Title, one-line explanation and optional buttons at the top of a page. */
 export function PageHeader({
   title,
   description,

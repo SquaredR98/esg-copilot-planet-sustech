@@ -1,3 +1,9 @@
+/**
+ * What: the round initials button at the top right ("AD" for
+ *   admin@org01.test). Opens a menu with the email, organisation, role,
+ *   access groups, a light/dark switch and Sign out.
+ * Used by: AppShell.
+ */
 import { LogOut, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';

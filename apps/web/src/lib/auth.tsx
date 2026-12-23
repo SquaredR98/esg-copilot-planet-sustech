@@ -1,3 +1,16 @@
+/**
+ * What: who is signed in, shared with every component through useAuth().
+ *   login(email, password) -> POST /api/auth/login; keeps the token
+ *     (lib/api.ts) and the user (localStorage 'esg.user') so a page reload
+ *     stays signed in.
+ *   logout() -> forgets both; App.tsx then shows the sign-in page.
+ *   When any API call answers 401 (the token lasts 1 hour), lib/api.ts
+ *     fires SESSION_EXPIRED and this signs out with a toast.
+ *
+ * Example user (real, org01 admin):
+ *   { email: 'admin@org01.test', role: 'admin', customerName: 'Org One',
+ *     accessGroups: ['all_staff', 'finance'], customerId: … }
+ */
 import {
   createContext,
   useContext,
