@@ -5,8 +5,8 @@
  * Calls: models.repository.ts, quality-gate.ts, audit.
  *
  * Example:
- *   publish(admin of org01, 'mv_…', {})
- *   -> { published: 'mv_…' }            (gate passed, or nothing published)
+ *   publish(admin of org01, 'org01-esg-v1', {})
+ *   -> { published: 'org01-esg-v1' }  (gate passed, or nothing published)
  *   -> HttpError 409 'quality_gate_failed' with both score sets, when the
  *      new one is worse; send overrideReason to publish anyway (the reason
  *      is kept on the model and in the activity log)

@@ -5,7 +5,8 @@
  *
  * Examples:
  *   GET  /api/models                -> [{ id: 'base', shared: true, … }]
- *   POST /api/models/mv_…/publish {} -> { published: 'mv_…' } or 409
+ *   POST /api/models/org01-esg-v1/publish {}
+ *        -> { published: 'org01-esg-v1' } or 409
  */
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
