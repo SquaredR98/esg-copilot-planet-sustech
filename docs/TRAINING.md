@@ -184,3 +184,6 @@ supported"), so each version is served as a merged 1.6 GB copy
 (`training/publish_to_ollama.py`: merge, convert to GGUF, check the sha256
 against the registry, `ollama create`). In production the add-on would be
 served on a shared base instead (vLLM multi-LoRA, see SCALING.md).
+I stayed on Ollama for this build because chat and embeddings already
+ran on it and a second model server would not fit in 8 GB of GPU memory
+next to training; README "Known limitations" has the details.

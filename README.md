@@ -204,6 +204,18 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
   (e.g. GRI 305-1); test questions D04, Q03, Q05, Q06 still fail.
 - **Serving:** one GPU answers one question at a time; p95 5 s at 10 users
   (SCALING.md). Production: vLLM multi-LoRA, streaming.
+- **Two model tools (Hugging Face to train, Ollama to serve):** chat and
+  embeddings were already running on Ollama, and a second model server
+  (vLLM) beside it and the trainer would not fit in the PC's 8 GB of GPU
+  memory. So training uses Hugging Face (TRL + PEFT) and serving stays on
+  Ollama. I found late in the build that Ollama 0.40+ no longer loads
+  LoRA add-ons, so each version is merged with the base and converted to
+  GGUF (`training/publish_to_ollama.py`): an extra step and a 1.6 GB copy
+  per version instead of a 35 MB add-on. Production has to move to
+  **vLLM**: it loads the Hugging Face base and each customer's add-on
+  directly (no merge, no convert) and batches requests. Chat needs only a
+  new `OLLAMA_URL` (it already uses `/v1/chat/completions`); embeddings
+  move from `/api/embed` to `/v1/embeddings`.
 - **AI capacity:** no circuit breaker and no daily model-token quota per
   customer in code yet (request limits per user and per customer exist);
   both are designed in SCALING.md section 4.
