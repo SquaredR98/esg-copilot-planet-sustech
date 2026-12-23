@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
-  // The browser calls /api on the Vite server, which forwards to the Fastify
+  // The browser calls /api on the Vite server, which forwards to the Express
   // API (no CORS issues). `vite preview` (used in docker compose) reuses the
   // same proxy. Production: static files + load balancer.
   server: {

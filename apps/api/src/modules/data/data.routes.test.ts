@@ -8,7 +8,7 @@
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../../app.express.js';
+import { createApp } from '../../app.js';
 import { as, ORG01_ANALYST, ORG02_ADMIN } from '../../test/tokens.js';
 
 const ORG01_DATASET = 'ds_61d74b93d4af';

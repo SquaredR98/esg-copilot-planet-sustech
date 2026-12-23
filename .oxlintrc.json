@@ -31,12 +31,7 @@
   ],
   "overrides": [
     {
-      "files": [
-        "apps/api/src/modules/**/*.ts",
-        "apps/api/src/middleware/**/*.ts",
-        "apps/api/src/common/**/*.ts",
-        "apps/api/src/app.express.ts"
-      ],
+      "files": ["apps/api/src/**/*.ts"],
       "rules": {
         "max-lines": [
           "error",

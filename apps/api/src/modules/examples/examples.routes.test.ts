@@ -10,7 +10,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { db, trainingExample } from '@esg/shared/db';
-import { createApp } from '../../app.express.js';
+import { createApp } from '../../app.js';
 import {
   as,
   ORG01_ADMIN,

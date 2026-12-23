@@ -1,6 +1,6 @@
 /**
  * What: the URLs of the models module and what runs on each, in order.
- * Called by: app.express.ts, mounted at /api.
+ * Called by: app.ts, mounted at /api.
  * Calls: middleware, then models.controller.ts.
  *
  *   GET  /api/models              authenticate -> list (any role)

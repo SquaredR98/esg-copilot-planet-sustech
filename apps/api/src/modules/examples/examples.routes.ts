@@ -1,6 +1,6 @@
 /**
  * What: the URLs of the examples module and what runs on each, in order.
- * Called by: app.express.ts, mounted at /api.
+ * Called by: app.ts, mounted at /api.
  * Calls: middleware, then examples.controller.ts.
  *
  *   POST  /api/versions/:versionId/examples/generate

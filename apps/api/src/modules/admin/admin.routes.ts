@@ -1,6 +1,6 @@
 /**
  * What: the URLs of the admin module and what runs on each, in order.
- * Called by: app.express.ts, mounted at /api/admin.
+ * Called by: app.ts, mounted at /api/admin.
  * Calls: middleware, then admin.controller.ts.
  *
  *   GET /api/admin/overview   authenticate -> requireAdmin -> overview

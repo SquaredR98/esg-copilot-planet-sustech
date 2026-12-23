@@ -3,7 +3,7 @@
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../../app.express.js';
+import { createApp } from '../../app.js';
 import {
   as,
   ORG01_ADMIN,

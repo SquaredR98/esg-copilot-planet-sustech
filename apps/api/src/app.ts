@@ -1,83 +1,55 @@
-import { randomUUID } from 'node:crypto';
-import cors from '@fastify/cors';
-import multipart from '@fastify/multipart';
-import rateLimit from '@fastify/rate-limit';
-import swagger from '@fastify/swagger';
-import swaggerUi from '@fastify/swagger-ui';
-import Fastify, { type FastifyError } from 'fastify';
-import {
-  jsonSchemaTransform,
-  serializerCompiler,
-  validatorCompiler,
-  type ZodTypeProvider,
-} from 'fastify-type-provider-zod';
-import { env } from '@esg/shared';
-import { authPlugin } from './auth.js';
-import { adminRoutes } from './routes/admin.js';
-import { authRoutes } from './routes/auth.js';
-import { chatRoutes } from './routes/chat.js';
-import { dataRoutes } from './routes/data.js';
-import { exampleRoutes } from './routes/examples.js';
-import { fileRoutes } from './routes/files.js';
-import { studioRoutes } from './routes/studio.js';
+/**
+ * What: builds the Express app. Read top to bottom: this is the exact order
+ *   every request goes through.
+ * Called by: server.ts (to listen), tests (supertest, no port needed).
+ * Calls: middleware/*, each module's router.
+ *
+ * Request path, e.g. POST /api/auth/login:
+ *   requestId -> requestLogger -> helmet -> cors -> json body (max 1 MB)
+ *   -> apiRateLimit -> /api/auth router (loginRateLimit -> validateBody
+ *   -> controller) -> [if nothing matched] notFoundHandler
+ *   -> [if anything threw] errorHandler
+ */
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { apiRateLimit } from './middleware/rate-limit.js';
+import { requestId } from './middleware/request-id.js';
+import { requestLogger } from './middleware/request-logger.js';
+import { adminRouter } from './modules/admin/index.js';
+import { authRouter } from './modules/auth/index.js';
+import { chatRouter } from './modules/chat/index.js';
+import { dataRouter } from './modules/data/index.js';
+import { examplesRouter } from './modules/examples/index.js';
+import { modelsRouter } from './modules/models/index.js';
+import { trainingRouter } from './modules/training/index.js';
 
-export async function buildApp() {
-  const app = Fastify({
-    logger: { redact: ['req.headers.authorization'] }, // never log tokens
-    // One request id across every step (logs, LLM call, stored trace); echoed
-    // back to the client.
-    genReqId: () => `req_${randomUUID().slice(0, 8)}`,
-    bodyLimit: 1024 * 1024,
-  }).withTypeProvider<ZodTypeProvider>();
+const BODY_LIMIT = '1mb'; // uploads use multipart (own limit), not JSON
 
-  app.setValidatorCompiler(validatorCompiler);
-  app.setSerializerCompiler(serializerCompiler);
-  app.addHook('onSend', async (req, reply) => {
-    reply.header('X-Request-ID', req.id);
+export function createApp(): Express {
+  const app = express();
+  app.disable('x-powered-by'); // don't advertise the framework
+
+  app.use(requestId);
+  app.use(requestLogger);
+  app.use(helmet()); // security headers (no sniffing, no framing, …)
+  app.use(cors({ origin: [/localhost/, /127\.0\.0\.1/] }));
+  app.use(express.json({ limit: BODY_LIMIT }));
+  app.use(apiRateLimit());
+
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true });
   });
+  app.use('/api/auth', authRouter());
+  app.use('/api', dataRouter());
+  app.use('/api', examplesRouter());
+  app.use('/api', trainingRouter());
+  app.use('/api', modelsRouter());
+  app.use('/api', chatRouter());
+  app.use('/api/admin', adminRouter());
 
-  // Server errors: details go to the log only, never to the client (they can
-  // contain SQL, paths or data). The request id links the reply to the log.
-  // Client errors (4xx: validation, auth, rate limit) keep their message.
-  app.setErrorHandler((err: FastifyError, req, reply) => {
-    const status = err.statusCode ?? 500;
-    if (status < 500) return reply.code(status).send(err);
-    req.log.error({ err }, 'request failed');
-    return reply
-      .code(status)
-      .send({ error: 'Internal error', requestId: req.id });
-  });
-
-  await app.register(cors, { origin: [/localhost/] });
-  await app.register(multipart);
-  await app.register(authPlugin);
-  // Per-user limit when logged in, per-IP otherwise. TODO: per-customer limit +
-  // Redis store for multiple API instances.
-  await app.register(rateLimit, {
-    max: env().RATE_LIMIT_PER_MINUTE,
-    timeWindow: '1 minute',
-    keyGenerator: (req) =>
-      req.headers.authorization ? req.headers.authorization.slice(-24) : req.ip,
-  });
-  await app.register(swagger, {
-    openapi: {
-      info: { title: 'ESG Knowledge Copilot API', version: '0.1.0' },
-      components: {
-        securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
-      },
-      security: [{ bearer: [] }],
-    },
-    transform: jsonSchemaTransform,
-  });
-  await app.register(swaggerUi, { routePrefix: '/docs' });
-
-  app.get('/health', async () => ({ ok: true }));
-  await app.register(authRoutes);
-  await app.register(adminRoutes);
-  await app.register(fileRoutes);
-  await app.register(dataRoutes);
-  await app.register(exampleRoutes);
-  await app.register(studioRoutes);
-  await app.register(chatRoutes);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
   return app;
 }

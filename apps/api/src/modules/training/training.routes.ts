@@ -1,6 +1,6 @@
 /**
  * What: the URLs of the training module and what runs on each, in order.
- * Called by: app.express.ts, mounted at /api.
+ * Called by: app.ts, mounted at /api.
  * Calls: middleware, then training.controller.ts.
  *
  *   GET  /api/training-estimate          admin -> estimate
