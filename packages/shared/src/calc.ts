@@ -63,20 +63,31 @@ export function parseFactorsCsv(
     if (!line.trim()) return [];
     const cells = splitCsvLine(line);
     const r = Object.fromEntries(cols.map((c, j) => [c, cells[j] ?? '']));
-    return [
-      {
-        factorCode: r.factor_code!.toUpperCase(),
-        region: r.region!.toUpperCase(),
-        year: Number(r.year),
-        value: new Decimal(r.value!),
-        unit: r.unit!,
-        method: r.method ?? '',
-        publisher: r.source_publisher ?? '',
-        file,
-        row: i + 2,
-      },
-    ];
+    return [factorFromFields(r, file, i + 2)];
   });
+}
+
+/**
+ * One factor from its named fields: a CSV line (above), or a factor row
+ * the ingest stored as 'factor_code: GRID_ELEC; region: IN; …' (chat's
+ * calculator reads those, so it uses the organisation's uploaded table).
+ */
+export function factorFromFields(
+  r: Record<string, string | undefined>,
+  file: string,
+  row: number,
+): Factor {
+  return {
+    factorCode: (r.factor_code ?? '').toUpperCase(),
+    region: (r.region ?? '').toUpperCase(),
+    year: Number(r.year),
+    value: new Decimal(r.value ?? 0),
+    unit: r.unit ?? '',
+    method: r.method ?? '',
+    publisher: r.source_publisher ?? '',
+    file,
+    row,
+  };
 }
 
 export function loadFactors(path = DEFAULT_FACTORS_CSV): Factor[] {
