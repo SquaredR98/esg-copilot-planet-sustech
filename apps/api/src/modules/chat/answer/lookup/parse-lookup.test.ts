@@ -22,7 +22,7 @@ describe('parseLookup', () => {
     ).toMatchObject({
       kind: 'usage',
       field: 'diesel_litres',
-      month: '2026-02',
+      period: { mode: 'month', months: ['2026-02'] },
     });
   });
   it('F01 / F03: a follow-up borrows from the previous question', () => {
@@ -35,7 +35,7 @@ describe('parseLookup', () => {
       parseLookup('And in May 2025?', [
         user('How much electricity did FAC-PUNE use in April 2025?'),
       ]),
-    ).toMatchObject({ kind: 'usage', month: '2025-05' });
+    ).toMatchObject({ kind: 'usage', period: { months: ['2025-05'] } });
   });
   it('U03: too vague -> clarify; policy questions -> not a lookup', () => {
     expect(parseLookup('What were the emissions?')?.kind).toBe('clarify');

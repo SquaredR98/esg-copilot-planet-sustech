@@ -12,14 +12,17 @@
  *    table?' -> { kind: 'factor', code: 'GRID_ELEC', year: 2025,
  *    region: 'IN' }
  *   'How much diesel did FAC-CHN use in February 2026?' -> { kind:
- *    'usage', field: 'diesel_litres', unit: 'litres', month: '2026-02',
- *    texts: [the question] }
+ *    'usage', field: 'diesel_litres', unit: 'litres', period: { mode:
+ *    'month', months: ['2026-02'], … }, texts: [the question] }
+ *   '… change from April 2025 to May 2025?' / '… in FY2025-26?' -> the
+ *    same with period mode 'change' / 'total' (parse-period.ts)
  *   'And for diesel?' after the N01 question -> { kind: 'factor',
  *    code: 'DIESEL', year: 2025, region: 'IN' }
  *   'What were the emissions?' -> { kind: 'clarify', … }
  */
 import type { ChatMsg } from '@esg/shared';
 import { type CalcRequest, fuelOf, monthOf } from '../calculate/parse-calc.js';
+import { type Period, periodOf } from './parse-period.js';
 
 export type Lookup =
   | {
@@ -32,7 +35,7 @@ export type Lookup =
       kind: 'usage';
       field: string;
       unit: string;
-      month?: string;
+      period?: Period;
       texts: string[]; // where to look for the facility name
     }
   | { kind: 'clarify'; answer: string };
@@ -44,7 +47,8 @@ const USAGE: [RegExp, string, string][] = [
   [/\bwaste\b/, 'waste_kg', 'kg'],
 ];
 
-const ASKS_VALUE = /\b(what (is|was|are|were)|how much|how many)\b/;
+const ASKS_VALUE =
+  /\b(what (is|was|are|were)|how much|how many|by what|by how much)\b/;
 const VAGUE_EMISSIONS = new RegExp(
   '\\b(what (were|are|was) (the |our )?(total )?emissions' +
     '|how much (co2|carbon|emissions?))\\b',
@@ -59,7 +63,7 @@ function partsOf(question: string) {
     factor: /\bfactors?\b/.test(q) && ASKS_VALUE.test(q),
     usage:
       ASKS_VALUE.test(q) &&
-      /\b(use|used|consume|consumed|consumption)\b/.test(q),
+      /\b(use|used|consume|consumed|consumption|produce|produced)\b/.test(q),
     code: fuelOf(q),
     usageField: USAGE.find(([re]) => re.test(q)),
     month,
@@ -96,8 +100,8 @@ export function parseLookup(
   const field = now.usageField ?? was?.usageField;
   if ((now.usage || was?.usage) && field) {
     const texts = prev ? [question, prev] : [question];
-    const month = now.month ?? was?.month;
-    return { kind: 'usage', field: field[1], unit: field[2], month, texts };
+    const period = periodOf(question) ?? (prev ? periodOf(prev) : undefined);
+    return { kind: 'usage', field: field[1], unit: field[2], period, texts };
   }
   if (VAGUE_EMISSIONS.test(question.toLowerCase()) && !code)
     return {

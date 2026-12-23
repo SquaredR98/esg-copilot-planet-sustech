@@ -157,3 +157,9 @@ export function percentChange(
   if (o.isZero()) throw new RangeError('Baseline is zero');
   return new Decimal(newV).minus(o).div(o).times(100).toFixed(2);
 }
+
+/** Exact sum of numbers written as text: ['621960', '598000.5'] ->
+ *  '1219960.5'. Used for yearly totals of facility rows. */
+export function sumValues(values: Decimal.Value[]): string {
+  return values.reduce<Decimal>((s, v) => s.plus(v), new Decimal(0)).toString();
+}

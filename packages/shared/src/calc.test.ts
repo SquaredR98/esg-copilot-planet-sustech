@@ -5,6 +5,7 @@ import {
   loadFactors,
   lookupFactor,
   percentChange,
+  sumValues,
   UnitMismatch,
 } from './calc.js';
 
@@ -45,6 +46,8 @@ describe('calc (Rule 2)', () => {
     expect(() => computeEmissions(-1, 'litre', f)).toThrow(RangeError);
   });
   it('percent change', () => expect(percentChange(200, 150)).toBe('-25.00'));
+  it('exact sum (no float error)', () =>
+    expect(sumValues(['0.1', '0.2', '621960'])).toBe('621960.3'));
 });
 
 describe('factor table (starter emission_factors.csv)', () => {

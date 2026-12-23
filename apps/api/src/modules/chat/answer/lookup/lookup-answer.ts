@@ -7,7 +7,8 @@
  *   facility data -> not found; no facility named -> asks which.
  * Called by: answer-question.ts, after calculations, before search.
  *   null = not a lookup (or the org has no such table): search as usual.
- * Calls: parse-lookup.ts, ../calculate/calc.repository.ts, pickFactor.
+ * Calls: parse-lookup.ts, usage-reply.ts (facility values, changes,
+ *   totals), ../calculate/calc.repository.ts, pickFactor.
  *
  * Examples (real, org01 analyst, test questions N01, N05, X03, U01):
  *   'What is the India grid electricity factor for 2025 in our factor
@@ -18,16 +19,15 @@
  *   'How much electricity did FAC-MUM use in April 2025?' -> not_found
  *   'What is the grid electricity factor?' -> needs_clarification
  */
-import { type ChatAnswer, type ChatMsg, NOT_FOUND_TEXT } from '@esg/shared';
-import type { Hit } from '@esg/shared/db';
+import type { ChatAnswer, ChatMsg } from '@esg/shared';
 import type { Principal } from '../../../../common/principal.js';
 import * as repo from '../calculate/calc.repository.js';
 import { pickFactor, toFactor } from '../calculate/pick-factor.js';
 import { toSource } from '../to-source.js';
 import { type Lookup, parseLookup } from './parse-lookup.js';
+import { notFound, type Reply, usageReply } from './usage-reply.js';
 
 type Base = Omit<ChatAnswer, 'answer' | 'status'>;
-type Reply = Pick<ChatAnswer, 'answer' | 'status'> & { hit?: Hit };
 
 export async function lookupAnswer(
   p: Principal,
@@ -44,8 +44,8 @@ export async function lookupAnswer(
         ? await factorReply(p, lookup)
         : await usageReply(p, lookup);
   if (!reply) return null;
-  const { hit, ...rest } = reply;
-  const sources = hit ? [toSource(1, hit, hit.passage.text, true)] : [];
+  const { hits = [], ...rest } = reply;
+  const sources = hits.map((h, i) => toSource(i + 1, h, h.passage.text, true));
   return { ...base, ...rest, sources };
 }
 
@@ -74,52 +74,6 @@ async function factorReply(
     answer:
       `The ${f.factorCode} factor for ${f.region} ${f.year} is ` +
       `${f.value} ${f.unit} [1].`,
-    hit: picked.hit,
+    hits: [picked.hit],
   };
 }
-
-async function usageReply(
-  p: Principal,
-  l: Extract<Lookup, { kind: 'usage' }>,
-): Promise<Reply | null> {
-  const facilities = (await repo.facilityRows(p)).map((h) =>
-    repo.rowFields(h.passage.text),
-  );
-  if (!facilities.length) return null; // no facility table
-  const facility = l.texts
-    .map((t) => t.toLowerCase())
-    .flatMap((t) =>
-      facilities.filter((f) =>
-        [f.facility_code, f.name, f.city].some(
-          (v) => v && t.includes(v.toLowerCase()),
-        ),
-      ),
-    )[0];
-  const askedCode = /\bfac-[a-z]+\b/i.exec(l.texts[0]!)?.[0].toUpperCase();
-  if (!facility && askedCode)
-    return notFound(`${askedCode} is not in your facility data.`);
-  if (!facility) {
-    const names = facilities.map((f) => `${f.name} (${f.facility_code})`);
-    return {
-      status: 'needs_clarification',
-      answer: `Which facility (${names.join(', ')}) and which month?`,
-    };
-  }
-  if (!l.month) return null; // a year or a total: search as usual
-  const hit = await repo.monthRow(p, facility.facility_code!, l.month);
-  const value = hit && repo.rowFields(hit.passage.text)[l.field];
-  if (!hit || !value)
-    return notFound(`No ${facility.facility_code} row for ${l.month}.`);
-  return {
-    status: 'answered',
-    answer:
-      `${facility.name} (${facility.facility_code}) used ${value} ` +
-      `${l.unit} (${l.field}) in ${l.month} [1].`,
-    hit,
-  };
-}
-
-const notFound = (why: string): Reply => ({
-  status: 'not_found',
-  answer: `${NOT_FOUND_TEXT} ${why}`,
-});

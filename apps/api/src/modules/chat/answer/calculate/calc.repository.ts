@@ -10,6 +10,7 @@
  *     year: 2025; value: 0.71; unit: kgCO2e/kWh; …' (emission_factors.csv)
  *   facilityRows(p) -> 3 hits ('facility_code: FAC-PUNE; name: Pune
  *     Plant; city: Pune; …')
+ *   facilityMonthRows(p, 'FAC-PUNE') -> its 12 month rows
  *   monthRow(p, 'FAC-PUNE', '2025-04') -> 'facility_code: FAC-PUNE;
  *     month: 2025-04; electricity_kwh: 621960; diesel_litres: 5660; …'
  *   org02 (no factor table uploaded) -> factorRows -> []
@@ -43,6 +44,10 @@ export const factorRows = (p: Principal) => rowsLike(p, 'factor_code: %');
 
 export const facilityRows = (p: Principal) =>
   rowsLike(p, 'facility_code: %; name: %');
+
+/** Every month row of one facility (for totals over a period). */
+export const facilityMonthRows = (p: Principal, code: string) =>
+  rowsLike(p, `facility_code: ${code}; month: %`);
 
 export async function monthRow(p: Principal, code: string, month: string) {
   const [row] = await rowsLike(p, `facility_code: ${code}; month: ${month};%`);
