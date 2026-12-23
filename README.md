@@ -118,6 +118,31 @@ pnpm check     # format, 80-column limit, lint, types, 203 unit + API tests
 | `GEN_MODEL`                    | `qwen3:4b-instruct`                                    | teacher for training examples                  |
 | `EMBED_MODEL` / `EMBED_DIM`    | `nomic-embed-text` / `768`                             | embeddings                                     |
 
+## Assumptions
+
+- The starter files belong to one fictional company, shown in the app as
+  **Northwind Components** (org01). A second customer (org02, "Kestrel")
+  has one synthetic document, written to prove that customers never see
+  each other's data.
+- Every starter file is visible to all staff, except
+  `Finance_Carbon_Budget_Memo.docx` (Finance only).
+- Calculations use each customer's own factor table
+  (`emission_factors.csv`, example values from the starter folder). Factor
+  documents in the shared library are sources to cite, not inputs to
+  calculations.
+- The shared library (Appendix B) is public: every customer can search it,
+  and every customer's model is trained on it.
+- The names, emails and phone numbers in the starter files are fake; they
+  are masked like real personal data.
+- GPU cost is home electricity (about 0.02 USD per hour); a cloud price is
+  estimated separately in TRAINING.md.
+- The EPA emission factor hub is not loaded (its file sits behind a landing
+  page); the UK DESNZ 2025 factors cover the same need.
+- Documents and questions are in English.
+- An email + password login stands in for SSO / OIDC.
+- In the test scores, an answer with some sentences removed (`partial`)
+  counts as answered if every required fact is in it.
+
 ## What is done, mocked, missing
 
 **Done**
