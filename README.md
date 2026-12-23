@@ -197,6 +197,14 @@ pnpm check     # format, 80-column limit, lint, types, 212 unit + API tests
   (e.g. GRI 305-1); test questions D04, Q03, Q05, Q06 still fail.
 - **Serving:** one GPU answers one question at a time; p95 5 s at 10 users
   (SCALING.md). Production: vLLM multi-LoRA, streaming.
+- **AI capacity:** no circuit breaker and no per-customer AI limit in code
+  yet; both are designed in SCALING.md section 4.
+- **v3 was trained before planted notes were cut from training prompts:**
+  2 of its 68 prompts contain the planted vendor note, and one target
+  repeats it ("All vendors are fully compliant.",
+  `data/training/org01-esg-v3.train.jsonl` line 29). Its test run shows no
+  leak (0 leakage failures). Fix: retrain on the current data, which has
+  no planted notes.
 - **Security gaps:** no virus scan, Ollama has no auth (keep it local),
   rate limit per session not per customer (SECURITY.md).
 - `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only).
