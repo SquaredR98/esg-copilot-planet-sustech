@@ -94,7 +94,7 @@ upload the starter files on the Data page. Demo users:
 ## Test
 
 ```bash
-pnpm check     # format, 80-column limit, lint, types, 203 unit + API tests
+pnpm check     # format, 80-column limit, lint, types, 212 unit + API tests
 ```
 
 - **Model test set:** Studio → Models → **Run tests** (or
