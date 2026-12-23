@@ -9,8 +9,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { fetchJob } from '../training.api';
-
-const isActive = (status = '') => ['queued', 'running'].includes(status);
+import { isActive } from '../training.labels';
 
 export const useTrainingJob = (jobId: string) =>
   useQuery({

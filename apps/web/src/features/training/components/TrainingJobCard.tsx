@@ -1,12 +1,16 @@
 /**
- * What: card "3. Train": type a job id, watch its status and loss live.
- * Used by: TrainingPage.
- * Data: hooks/use-training-job.
+ * What: card "Latest run": the newest job, live (status, progress, loss
+ *   chart, times, log) with Cancel while it is queued or running.
+ * Used by: TrainingPage (jobId = the newest job in the list).
+ * Data: hooks/use-training-job (polls every 3 s while active),
+ *   hooks/use-cancel-job.
  *
- * TODO (step 5): a Start button with the Quick / Standard estimate
- *   (real for org01: quick = 35 examples, ~0.01 h, $0).
+ * After a run finishes the model is on the Models page, where it is
+ *   tested against the current one and published.
  */
-import { useState } from 'react';
+import { Square } from 'lucide-react';
+import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -14,36 +18,59 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { useCancelJob } from '../hooks/use-cancel-job';
 import { useTrainingJob } from '../hooks/use-training-job';
+import { formatDuration, formatWhen, isActive } from '../training.labels';
+import { JobLog } from './JobLog';
 import { JobStatusLine } from './JobStatusLine';
 import { LossChart } from './LossChart';
 
-export function TrainingJobCard() {
-  const [jobId, setJobId] = useState('');
-  const job = useTrainingJob(jobId);
+export function TrainingJobCard({ jobId }: { jobId: string }) {
+  const job = useTrainingJob(jobId).data;
+  const cancel = useCancelJob();
+  if (!job) return null;
+  const active = isActive(job.status);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Train</CardTitle>
+        <CardTitle>Latest run</CardTitle>
         <CardDescription>
-          Pick Quick or Standard; you'll see the estimated time and cost before
-          starting. TODO: start button (needs a dataset version).
+          {job.preset === 'quick' ? 'Quick' : 'Standard'} · queued{' '}
+          {formatWhen(job.createdAt)} · ran{' '}
+          {formatDuration(job.startedAt, job.finishedAt)}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Input
-          placeholder="Training job id (tj_…)"
-          value={jobId}
-          onChange={(e) => setJobId(e.target.value.trim())}
-          className="max-w-xs"
-        />
-        {job.data && (
-          <>
-            <JobStatusLine job={job.data} />
-            <LossChart points={job.data.lossHistory} />
-          </>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <JobStatusLine job={job} />
+          {active && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={cancel.isPending}
+              onClick={() => cancel.mutate(job.id)}
+            >
+              <Square /> Cancel
+            </Button>
+          )}
+        </div>
+        {job.lossHistory.length > 0 ? (
+          <LossChart points={job.lossHistory} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            The loss chart appears after the first training steps.
+          </p>
         )}
+        {job.status === 'succeeded' && (
+          <p className="text-sm">
+            Done. Test and publish the new model on the{' '}
+            <Link to="/studio/models" className="underline">
+              Models page
+            </Link>
+            .
+          </p>
+        )}
+        <JobLog logs={job.logs} open={job.status === 'failed'} />
       </CardContent>
     </Card>
   );
