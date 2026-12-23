@@ -5,8 +5,8 @@ import ActivityPage from './pages/admin/Activity';
 import OverviewPage from './pages/admin/Overview';
 import ChatPage from './pages/Chat';
 import LoginPage from './pages/Login';
-import DataPage from './features/data/DataPage';
-import ExamplesPage from './pages/studio/Examples';
+import { DataPage } from './features/data';
+import { ExamplesPage } from './features/examples';
 import ModelsPage from './pages/studio/Models';
 import TrainingPage from './pages/studio/Training';
 
