@@ -4,7 +4,7 @@ import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
-import Fastify from 'fastify';
+import Fastify, { type FastifyError } from 'fastify';
 import {
   jsonSchemaTransform,
   serializerCompiler,
@@ -31,6 +31,18 @@ export async function buildApp() {
   app.setSerializerCompiler(serializerCompiler);
   app.addHook('onSend', async (req, reply) => {
     reply.header('X-Request-ID', req.id);
+  });
+
+  // Server errors: details go to the log only, never to the client (they can
+  // contain SQL, paths or data). The request id links the reply to the log.
+  // Client errors (4xx: validation, auth, rate limit) keep their message.
+  app.setErrorHandler((err: FastifyError, req, reply) => {
+    const status = err.statusCode ?? 500;
+    if (status < 500) return reply.code(status).send(err);
+    req.log.error({ err }, 'request failed');
+    return reply
+      .code(status)
+      .send({ error: 'Internal error', requestId: req.id });
   });
 
   await app.register(cors, { origin: [/localhost/] });
