@@ -21,6 +21,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { apiRateLimit } from './middleware/rate-limit.js';
 import { requestId } from './middleware/request-id.js';
 import { requestLogger } from './middleware/request-logger.js';
+import { adminRouter } from './modules/admin/index.js';
 import { authRouter } from './modules/auth/index.js';
 import { chatRouter } from './modules/chat/index.js';
 import { dataRouter } from './modules/data/index.js';
@@ -50,6 +51,7 @@ export function createApp(): Express {
   app.use('/api', trainingRouter());
   app.use('/api', modelsRouter());
   app.use('/api', chatRouter());
+  app.use('/api/admin', adminRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

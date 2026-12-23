@@ -1,0 +1,57 @@
+/**
+ * What: the admin URLs against the real database (read only).
+ */
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../../app.express.js';
+import {
+  as,
+  ORG01_ADMIN,
+  ORG01_ANALYST,
+  ORG02_ADMIN,
+} from '../../test/tokens.js';
+
+const app = createApp();
+
+describe('admin', () => {
+  it('analyst -> 403 on every admin URL', async () => {
+    const h = as(ORG01_ANALYST);
+    const o = await request(app).get('/api/admin/overview').set(h);
+    const a = await request(app).get('/api/admin/activity').set(h);
+    expect([o.status, a.status]).toEqual([403, 403]);
+  });
+
+  it('overview: 14 days; total = sum of the status counts', async () => {
+    const r = await request(app)
+      .get('/api/admin/overview')
+      .set(as(ORG01_ADMIN));
+    expect(r.body.days).toBe(14);
+    const sum = r.body.byStatus.reduce(
+      (s: number, x: { n: number }) => s + x.n,
+      0,
+    );
+    expect(r.body.totalQuestions).toBe(sum);
+    expect(r.body.latencyMs).toHaveProperty('p95');
+  });
+
+  it('activity pages go backwards with ?before=next', async () => {
+    const h = as(ORG01_ADMIN);
+    const first = await request(app).get('/api/admin/activity?limit=2').set(h);
+    expect(first.body.rows).toHaveLength(2);
+    expect(first.body.next).toBe(first.body.rows[1].id);
+    const second = await request(app)
+      .get(`/api/admin/activity?limit=2&before=${first.body.next}`)
+      .set(h);
+    expect(second.body.rows[0].id).toBeLessThan(first.body.next);
+    const bad = await request(app).get('/api/admin/activity?limit=500').set(h);
+    expect(bad.status).toBe(400);
+  });
+
+  it("an org never sees another org's events", async () => {
+    const r = await request(app)
+      .get('/api/admin/activity?limit=100')
+      .set(as(ORG02_ADMIN));
+    const emails = r.body.rows.map((x: { userEmail: string }) => x.userEmail);
+    expect(emails).not.toContain('admin@org01.test');
+  });
+});
