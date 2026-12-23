@@ -95,7 +95,7 @@ upload the starter files on the Data page. Demo users:
 
 ```bash
 pnpm check     # format, 80-column limit, lint, types, then all tests:
-               # 247 TypeScript (shared, web, worker, API) + 6 Python
+               # 251 TypeScript (shared, web, worker, API) + 6 Python
 ```
 
 - **Trainer tests** (`training/tests`, also run by `pnpm check`) need

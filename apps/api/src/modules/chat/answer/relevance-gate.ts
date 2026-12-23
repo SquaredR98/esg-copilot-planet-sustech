@@ -6,10 +6,12 @@
  * Calls: nothing.
  *
  * Example: (real search scores, 23 Dec 2026, org01 analyst)
- *   "How much electricity did both plants use in FY2025-26 …?"
- *     best 0.851 (org01-energy-note.md p.1)          -> true, go on
- *   "What is the capital of France?"
- *     best 0.539 (BRSR_Annexure_I_Format.pdf p.2)    -> false, not found
+ *   "By when must monthly ESG data be entered?" (req_7ca67e16)
+ *     best 0.816 (ESG_Data_Collection_SOP.pdf p.2)   -> true, go on
+ *   "Who won our office cricket tournament last quarter?" (req_946371d1)
+ *     best 0.573 (Facility_Data_FY2025-26.xlsx)      -> false, not found
+ *   ("What is the capital of France?" never gets here: no ESG word, so
+ *   isOnTopic refuses it before any search.)
  *
  * Why the BEST score, not each one: hybrid search also returns keyword
  * matches, which can score lower and still be the right page.

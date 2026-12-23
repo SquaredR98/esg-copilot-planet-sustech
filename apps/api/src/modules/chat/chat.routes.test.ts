@@ -1,8 +1,7 @@
 /**
  * What: the chat URLs end to end, against the test database.
- * Needs: Postgres up; Ollama up for the "capital of France" test (the
- *   question is embedded for the search, but the model is never asked: the
- *   relevance gate stops it first).
+ * Needs: Postgres up. The "capital of France" test needs no Ollama: it
+ *   has no ESG word, so isOnTopic refuses it before any search.
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -47,7 +46,7 @@ describe('asking', () => {
     expect(r.body.requestId).toMatch(/^req_/);
   });
 
-  it('off-topic -> refused at the relevance gate (no ESG word)', async () => {
+  it('off-topic -> refused by the topic check (no ESG word)', async () => {
     const id = await newConversation(ORG01_ANALYST);
     const r = await askIn(ORG01_ANALYST, id, 'What is the capital of France?');
     expect(r.body.status).toBe('refused');
