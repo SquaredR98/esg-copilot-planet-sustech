@@ -23,3 +23,5 @@
  * packages/shared/src/db/search.ts: the trainer's examples use it too.
  */
 export { chatRouter } from './chat.routes.js';
+// The test runner (evaluation module) asks questions the same way chat does.
+export { answerQuestion } from './answer/answer-question.js';

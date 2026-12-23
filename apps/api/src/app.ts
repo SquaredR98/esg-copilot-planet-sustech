@@ -23,6 +23,7 @@ import { authRouter } from './modules/auth/index.js';
 import { chatRouter } from './modules/chat/index.js';
 import { dataRouter } from './modules/data/index.js';
 import { examplesRouter } from './modules/examples/index.js';
+import { evaluationRouter } from './modules/evaluation/index.js';
 import { modelsRouter } from './modules/models/index.js';
 import { trainingRouter } from './modules/training/index.js';
 
@@ -48,6 +49,7 @@ export function createApp(): Express {
   app.use('/api', examplesRouter());
   app.use('/api', trainingRouter());
   app.use('/api', modelsRouter());
+  app.use('/api', evaluationRouter());
   app.use('/api', chatRouter());
   app.use('/api/admin', adminRouter());
 

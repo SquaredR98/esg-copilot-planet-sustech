@@ -123,6 +123,18 @@ export const ENDPOINTS: Endpoint[] = [
     'Publish or roll back (quality gate)',
     { body: PublishRequest },
   ),
+  e(
+    'post',
+    '/api/models/:id/test-runs',
+    'admin',
+    'Run the test set on a model (background, ~5 min)',
+  ),
+  e(
+    'get',
+    '/api/models/:id/test-runs',
+    'signed-in',
+    "Test runs: scores + your organisation's answers",
+  ),
   e('post', '/api/conversations', 'signed-in', 'Start a conversation', {
     body: chat.StartConversationBody,
   }),
