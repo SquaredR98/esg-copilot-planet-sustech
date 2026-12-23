@@ -5,7 +5,7 @@
 ```
                        ┌──────────────── Web (React, Vite) ─────────────────┐
                        │ Chat · Studio: Data, Examples, Training, Models ·  │
-                       │ Admin: Overview, Activity log                      │
+                       │ Admin: Overview, Answers, Activity log             │
                        └───────────────────────┬────────────────────────────┘
                                                │ JWT (customer, role, groups)
 ┌──────────────────────── API (Express, TypeScript) ──────────────────────────┐
