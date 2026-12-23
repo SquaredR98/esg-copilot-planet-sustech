@@ -5,6 +5,7 @@
  * "pgboss").
  */
 import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   doublePrecision,
@@ -164,6 +165,12 @@ export const passage = pgTable(
     index('passage_embedding_hnsw').using(
       'hnsw',
       t.embedding.op('vector_cosine_ops'),
+    ),
+    // Keyword search (exact terms like "Principle 6"); same expression as
+    // search.ts so Postgres uses this index.
+    index('passage_text_fts').using(
+      'gin',
+      sql`to_tsvector('english', ${t.text})`,
     ),
   ],
 );

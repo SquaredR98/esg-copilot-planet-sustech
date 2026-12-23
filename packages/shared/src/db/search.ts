@@ -26,14 +26,42 @@ export function visiblePassages(p: SearchScope) {
   );
 }
 
-export type Hit = Awaited<ReturnType<typeof search>>[number];
+export type Hit = Awaited<ReturnType<typeof vectorSearch>>[number];
 
+// How many candidates each method brings before they are merged.
+const CANDIDATES = 20;
+// Reciprocal rank fusion constant (the usual value from the RRF paper).
+const RRF_K = 60;
+
+/**
+ * Hybrid search: meaning (embeddings) + exact words (Postgres full text),
+ * merged by reciprocal rank fusion: score = sum of 1 / (60 + rank) over the
+ * two lists. Embeddings miss exact codes ("Principle 6", "P5E3"); keywords
+ * miss paraphrases; together they find both. Both queries carry the SAME
+ * tenant + access filter. `score` stays the cosine similarity (the
+ * relevance gate in chat uses it).
+ */
 export async function search(p: SearchScope, query: string, k = 6) {
   const [qv] = await embed([query], 'query');
-  const dist = cosineDistance(passage.embedding, qv!);
-  // TODO: hybrid search — add Postgres full-text (ts_rank) and merge with
-  // reciprocal rank fusion; exact codes like "BRSR Principle 6" match better on
-  // keywords than on embeddings.
+  const [byMeaning, byWords] = await Promise.all([
+    vectorSearch(p, qv!, CANDIDATES),
+    keywordSearch(p, qv!, query, CANDIDATES),
+  ]);
+  const fused = new Map<string, { hit: Hit; rrf: number }>();
+  for (const list of [byMeaning, byWords])
+    list.forEach((hit, rank) => {
+      const f = fused.get(hit.passage.id) ?? { hit, rrf: 0 };
+      f.rrf += 1 / (RRF_K + rank + 1);
+      fused.set(hit.passage.id, f);
+    });
+  return [...fused.values()]
+    .sort((a, b) => b.rrf - a.rrf)
+    .slice(0, k)
+    .map((f) => f.hit);
+}
+
+function vectorSearch(p: SearchScope, qv: number[], k: number) {
+  const dist = cosineDistance(passage.embedding, qv);
   return db()
     .select({ passage, file: sourceFile, score: sql<number>`1 - (${dist})` })
     .from(passage)
@@ -41,6 +69,41 @@ export async function search(p: SearchScope, query: string, k = 6) {
     .where(and(visiblePassages(p), eq(sourceFile.deleted, false)))
     .orderBy(dist)
     .limit(k);
+}
+
+/** Words of the question joined with OR; Postgres drops stop words. */
+export function toOrQuery(query: string): string {
+  const words = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return [...new Set(words)].join(' | ');
+}
+
+async function keywordSearch(
+  p: SearchScope,
+  qv: number[],
+  query: string,
+  k: number,
+) {
+  const or = toOrQuery(query);
+  if (!or) return [];
+  const tsq = sql`to_tsquery('english', ${or})`;
+  const doc = sql`to_tsvector('english', ${passage.text})`;
+  const dist = cosineDistance(passage.embedding, qv);
+  return (
+    db()
+      .select({ passage, file: sourceFile, score: sql<number>`1 - (${dist})` })
+      .from(passage)
+      .innerJoin(sourceFile, eq(sourceFile.id, passage.fileId))
+      .where(
+        and(
+          visiblePassages(p),
+          eq(sourceFile.deleted, false),
+          sql`${doc} @@ ${tsq}`,
+        ),
+      )
+      // cover density: more question words, closer together = higher
+      .orderBy(sql`ts_rank_cd(${doc}, ${tsq}) desc`)
+      .limit(k)
+  );
 }
 
 /** A hit as the prompt shows it (used by chat AND by training examples). */
