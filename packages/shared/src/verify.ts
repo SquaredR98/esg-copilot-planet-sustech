@@ -5,6 +5,7 @@
  * paraphrase.
  */
 import { distance } from 'fastest-levenshtein';
+import { numbersBacked } from './numbers.js';
 
 export const MIN_QUOTE_CHARS = 12;
 export const MAX_EDIT_RATIO = 0.08; // up to 8% character edits
@@ -38,7 +39,8 @@ export function quoteInPassage(quote: string, passageText: string): boolean {
 /**
  * Rule 2: every SENTENCE of the answer must be backed by the verified passages,
  * not just the quotes. A sentence is kept when:
- *  - every number in it appears in the passages (no invented figures), and
+ *  - every number in it is a whole number of the passages (numbers.ts: no
+ *    invented or garbled figures), and
  *  - at least MIN_WORD_SUPPORT of its meaningful words appear there.
  * Catches the model summarising passages it never cited, or adding facts.
  */
@@ -54,8 +56,6 @@ const FILLER = new Set(
   ).split(' '),
 );
 
-const numbersIn = (s: string) =>
-  (s.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]+$/, ''));
 const wordsIn = (s: string) =>
   (s.match(/[a-z][a-z-]+/g) ?? []).filter(
     (w) => w.length > 2 && !FILLER.has(w),
@@ -83,9 +83,7 @@ export function splitSentences(text: string): string[] {
 export function wordSupport(sentence: string, passage: string): number {
   const s = normalise(sentence.replace(/\[\d+\]/g, ''));
   const p = normalise(passage);
-  const pNumbers = p.replace(/,/g, '');
-  if (numbersIn(s).some((n) => !pNumbers.includes(n.replace(/,/g, ''))))
-    return -1;
+  if (!numbersBacked(s, p)) return -1;
   const words = wordsIn(s);
   if (words.length === 0) return 1; // e.g. "Yes."
   return words.filter((w) => p.includes(w)).length / words.length;

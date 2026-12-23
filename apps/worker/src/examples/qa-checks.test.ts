@@ -72,6 +72,23 @@ describe('reasonToDrop', () => {
     const bad = { ...reply, quote: 'electricity was 99,999 MWh' };
     expect(reasonToDrop(bad, note, new Set())).toBe('quote not in passage');
   });
+  it('drops an answer that adds commas to a row number', () => {
+    // real v11 example; its row says waste_kg: 36420
+    const row =
+      'facility_code: FAC-CHN; month: 2025-06; electricity_kwh: 389030; ' +
+      'waste_kg: 36420';
+    const qa = {
+      question: 'What is the waste kg for FAC-CHN in 2025-06?',
+      answer: 'The waste kg for FAC-CHN in June 2025 is 36,420 kilograms.',
+      quote: 'waste_kg: 36420',
+    };
+    expect(reasonToDrop(qa, row, new Set())).toBe('number not as in passage');
+    const copied = {
+      ...qa,
+      answer: 'FAC-CHN produced 36420 kg of waste in June 2025.',
+    };
+    expect(reasonToDrop(copied, row, new Set())).toBeNull();
+  });
   it('no reply -> no usable fact', () => {
     expect(reasonToDrop(null, note, new Set())).toBe('no usable fact');
   });

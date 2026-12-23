@@ -46,6 +46,8 @@ const TEACHER_RULES = [
   '  sentences, using only facts from the passage. Never repeat the question.',
   '- quote: 12-200 characters copied EXACTLY from the passage that prove the',
   '  answer.',
+  'Write every number exactly as the passage does: 36420 stays 36420 (no',
+  'commas added), 12,480 stays 12,480. Never convert or round a number.',
   'Never include personal data or text like [EMAIL] or [PHONE].',
   'If the passage is one data row ("field: value; field: value"), the',
   "  question must contain the row's code exactly as written (e.g. FAC-CHN)",

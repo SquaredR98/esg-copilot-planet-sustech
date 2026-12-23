@@ -14,10 +14,15 @@
  *   'How much electricity did the facility consume in August 2025?' from
  *     the row 'facility_code: FAC-CHN; month: 2025-08; …'
  *     -> 'question does not name the row' (which facility?)
+ *   answer 'The waste kg for FAC-CHN in June 2025 is 36,420 kilograms.'
+ *     from the row '… waste_kg: 36420' -> 'number not as in passage':
+ *     a model trained on such answers learnt to add commas itself and got
+ *     them wrong ('3,6420', '56,700' for 5670; org01-esg-v2, 23 Dec)
  */
 import {
   needsThePassage,
   normaliseQuestion,
+  numbersBacked,
   quoteInPassage,
 } from '@esg/shared';
 import type { TeacherQa } from './teacher.js';
@@ -35,6 +40,8 @@ export function reasonToDrop(
   if (!isStatement(qa.question, qa.answer))
     return 'answer repeats the question';
   if (!quoteInPassage(qa.quote, passageText)) return 'quote not in passage';
+  if (!numbersBacked(qa.answer, passageText, true))
+    return 'number not as in passage';
   if (!namesTheRow(qa.question, passageText))
     return 'question does not name the row';
   if (seen.has(normaliseQuestion(qa.question))) return 'duplicate';

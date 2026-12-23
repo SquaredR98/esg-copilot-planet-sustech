@@ -5,6 +5,7 @@ export * from './calc.js';
 export * from './pii.js';
 export * from './pii-names.js';
 export * from './verify.js';
+export * from './numbers.js';
 export * from './prompts.js';
 export * from './schemas.js';
 export * from './ollama.js';
