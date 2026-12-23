@@ -1,6 +1,6 @@
 /**
  * What: starts example generation for a dataset version (a background job;
- *   the worker does the work: apps/worker/src/examples/generate.ts).
+ *   the worker does the work: apps/worker/src/examples/index.ts).
  * Called by: examples.controller.ts.
  * Calls: data module (requireVersion), examples.repository.ts
  *   (markGenerationQueued), job queue, audit.

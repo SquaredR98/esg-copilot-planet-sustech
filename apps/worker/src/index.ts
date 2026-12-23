@@ -12,7 +12,7 @@ import {
   refreshVersions,
   sourceFile,
 } from '@esg/shared/db';
-import { generateExamples, type GenerateJob } from './examples/generate.js';
+import { generateExamples, type GenerateJob } from './examples/index.js';
 import { ingestFile } from './ingest/index.js';
 
 const boss = new PgBoss(env().DATABASE_URL);

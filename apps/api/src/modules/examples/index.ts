@@ -11,7 +11,7 @@
  *   examples.repository.ts    the SQL
  *   examples.schemas.ts       request shapes
  *
- * How an example is made (the worker, apps/worker/src/examples/generate.ts):
+ * How an example is made (the worker, apps/worker/src/examples/index.ts):
  *   pick a passage -> a teacher model writes a question + answer + quote
  *   -> automatic checks (is it a question? is the quote really in the
  *   passage? personal data? duplicate?) -> the SAME search chat uses picks
