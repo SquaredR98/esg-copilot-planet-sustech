@@ -242,6 +242,22 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
   `data/training/org01-esg-v3.train.jsonl` line 29). Its test run shows no
   leak (0 leakage failures). Fix: retrain on the current data, which has
   no planted notes.
+- **Training job states have gaps:** a cancel while the trainer is
+  publishing is lost (`record_success` sets `succeeded` and the model is
+  published); a job cancelled while still queued never gets a
+  `finished_at`; the one-active-job check is not locked, so two quick
+  starts can create two jobs; with no trainer running, a queued job blocks
+  new starts until it is cancelled.
+- **Idempotency key is unique across customers but looked up per
+  customer:** a key another customer already used gives a 500 instead of a
+  new job.
+- **Example edits:** an empty `PATCH {}` gives a 500 ("No values to set");
+  an edited answer is only length-checked, not checked against its source
+  passage again as uploaded pairs are.
+- **Pairs upload:** a `null` line in a JSONL file gives a 500 instead of a
+  row error.
+- **Training export has no `ORDER BY`:** the same dataset can be exported
+  in a different order, so two runs are not exactly repeatable.
 - **Security gaps:** no virus scan, Ollama has no auth (keep it local)
   (SECURITY.md).
 - `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only).
