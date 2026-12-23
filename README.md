@@ -19,7 +19,7 @@ Chat ─▶ search (customer + access-group filter in SQL) ─▶ model (shared 
 | Path              | Language   | What                                                                                                                           |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `packages/shared` | TypeScript | DB schema (Drizzle), Zod API schemas, prompt, PII masking, quote verification, emission calcs, Ollama client, training presets |
-| `apps/api`        | TypeScript | Fastify API: auth (JWT), uploads, chat, studio, model registry; OpenAPI at `/docs`                                             |
+| `apps/api`        | TypeScript | Express API (modules: auth, data, examples, training, models, chat, admin); OpenAPI at `/docs`                                 |
 | `apps/worker`     | TypeScript | pg-boss jobs: ingest (PDF/DOCX/XLSX/CSV parsing), example generation, evaluation                                               |
 | `apps/web`        | React      | Vite + shadcn/ui: chat, training studio, admin                                                                                 |
 | `training/`       | Python     | LoRA training (`train_lora.py`), GPU trainer loop (`trainer.py`), Ollama registration (`publish_to_ollama.py`)                 |

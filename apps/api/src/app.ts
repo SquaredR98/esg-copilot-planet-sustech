@@ -13,6 +13,7 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import { docsRouter } from './docs/openapi.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { apiRateLimit } from './middleware/rate-limit.js';
 import { requestId } from './middleware/request-id.js';
@@ -41,6 +42,7 @@ export function createApp(): Express {
   app.get('/health', (_req, res) => {
     res.json({ ok: true });
   });
+  app.use('/docs', docsRouter()); // Swagger, built from docs/endpoints.ts
   app.use('/api/auth', authRouter());
   app.use('/api', dataRouter());
   app.use('/api', examplesRouter());
