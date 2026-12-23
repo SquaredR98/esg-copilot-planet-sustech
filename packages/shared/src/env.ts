@@ -2,7 +2,12 @@
  * All settings come from environment variables. No secrets in code. Fails fast
  * on bad config.
  */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+// this file is packages/shared/src/env.ts -> three folders up
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 const Env = z.object({
   DATABASE_URL: z.string().default('postgres://esg:esg@localhost:5434/esg'),
@@ -12,7 +17,12 @@ const Env = z.object({
   // 127.0.0.1 = only this machine; Docker sets 0.0.0.0 inside the container
   API_HOST: z.string().default('127.0.0.1'),
   API_PORT: z.coerce.number().default(8000),
-  UPLOAD_DIR: z.string().default('data/uploads'),
+  // Relative = from the repo root, so the API and the worker (which run in
+  // different folders) read and write the same place.
+  UPLOAD_DIR: z
+    .string()
+    .default('data/uploads')
+    .transform((p) => path.resolve(REPO_ROOT, p)),
   MAX_UPLOAD_MB: z.coerce.number().default(50),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().default(60),
   MAX_QUESTION_CHARS: z.coerce.number().default(2000),
