@@ -1,8 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
 import { useAuth } from './lib/auth';
-import ActivityPage from './pages/admin/Activity';
-import OverviewPage from './pages/admin/Overview';
+import { ActivityPage, OverviewPage } from './features/admin';
 import { ChatPage } from './features/chat';
 import LoginPage from './pages/Login';
 import { DataPage } from './features/data';
