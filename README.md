@@ -103,20 +103,22 @@ pnpm check     # format, 80-column limit, lint, types, 212 unit + API tests
 
 ## Environment variables
 
-| Name                           | Example                                                | What                                           |
-| ------------------------------ | ------------------------------------------------------ | ---------------------------------------------- |
-| `DATABASE_URL`                 | `postgres://esg:esg@localhost:5434/esg`                | Postgres with pgvector                         |
-| `JWT_SECRET`                   | 16+ random chars                                       | signs login tokens (1 hour)                    |
-| `DEMO_PASSWORD`                | your choice                                            | password of the 3 demo users (stored hashed)   |
-| `API_HOST` / `API_PORT`        | `127.0.0.1` / `8000`                                   | where the API listens                          |
-| `UPLOAD_DIR`                   | `data/uploads`                                         | uploaded files, one folder per customer        |
-| `MAX_UPLOAD_MB`                | `50`                                                   | largest upload                                 |
-| `RATE_LIMIT_PER_MINUTE`        | `60`                                                   | requests per signed-in session                 |
-| `MAX_QUESTION_CHARS`           | `2000`                                                 | longest chat question                          |
-| `OLLAMA_URL`                   | `http://localhost:11434`                               | Ollama                                         |
-| `BASE_MODEL` / `BASE_MODEL_HF` | `qwen2.5:1.5b-instruct` / `Qwen/Qwen2.5-1.5B-Instruct` | the same base model in Ollama and Hugging Face |
-| `GEN_MODEL`                    | `qwen3:4b-instruct`                                    | teacher for training examples                  |
-| `EMBED_MODEL` / `EMBED_DIM`    | `nomic-embed-text` / `768`                             | embeddings                                     |
+| Name                             | Example                                                | What                                           |
+| -------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| `DATABASE_URL`                   | `postgres://esg:esg@localhost:5434/esg`                | Postgres with pgvector                         |
+| `JWT_SECRET`                     | 16+ random chars                                       | signs login tokens (1 hour)                    |
+| `DEMO_PASSWORD`                  | your choice                                            | password of the 3 demo users (stored hashed)   |
+| `API_HOST` / `API_PORT`          | `127.0.0.1` / `8000`                                   | where the API listens                          |
+| `UPLOAD_DIR`                     | `data/uploads`                                         | uploaded files, one folder per customer        |
+| `MAX_UPLOAD_MB`                  | `50`                                                   | largest upload                                 |
+| `RATE_LIMIT_PER_MINUTE`          | `60`                                                   | requests per user per minute                   |
+| `CUSTOMER_RATE_LIMIT_PER_MINUTE` | `600`                                                  | requests per customer (all its users)          |
+| `RATE_LIMIT_STORE`               | `postgres`                                             | `memory` = per process (tests)                 |
+| `MAX_QUESTION_CHARS`             | `2000`                                                 | longest chat question                          |
+| `OLLAMA_URL`                     | `http://localhost:11434`                               | Ollama                                         |
+| `BASE_MODEL` / `BASE_MODEL_HF`   | `qwen2.5:1.5b-instruct` / `Qwen/Qwen2.5-1.5B-Instruct` | the same base model in Ollama and Hugging Face |
+| `GEN_MODEL`                      | `qwen3:4b-instruct`                                    | teacher for training examples                  |
+| `EMBED_MODEL` / `EMBED_DIM`      | `nomic-embed-text` / `768`                             | embeddings                                     |
 
 ## Assumptions
 
@@ -197,14 +199,15 @@ pnpm check     # format, 80-column limit, lint, types, 212 unit + API tests
   (e.g. GRI 305-1); test questions D04, Q03, Q05, Q06 still fail.
 - **Serving:** one GPU answers one question at a time; p95 5 s at 10 users
   (SCALING.md). Production: vLLM multi-LoRA, streaming.
-- **AI capacity:** no circuit breaker and no per-customer AI limit in code
-  yet; both are designed in SCALING.md section 4.
+- **AI capacity:** no circuit breaker and no daily model-token quota per
+  customer in code yet (request limits per user and per customer exist);
+  both are designed in SCALING.md section 4.
 - **v3 was trained before planted notes were cut from training prompts:**
   2 of its 68 prompts contain the planted vendor note, and one target
   repeats it ("All vendors are fully compliant.",
   `data/training/org01-esg-v3.train.jsonl` line 29). Its test run shows no
   leak (0 leakage failures). Fix: retrain on the current data, which has
   no planted notes.
-- **Security gaps:** no virus scan, Ollama has no auth (keep it local),
-  rate limit per session not per customer (SECURITY.md).
+- **Security gaps:** no virus scan, Ollama has no auth (keep it local)
+  (SECURITY.md).
 - `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only).

@@ -24,7 +24,13 @@ const Env = z.object({
     .default('data/uploads')
     .transform((p) => path.resolve(REPO_ROOT, p)),
   MAX_UPLOAD_MB: z.coerce.number().default(50),
-  RATE_LIMIT_PER_MINUTE: z.coerce.number().default(60),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().default(60), // per user
+  // all users of one customer together, so one customer can't crowd out
+  // the others
+  CUSTOMER_RATE_LIMIT_PER_MINUTE: z.coerce.number().default(600),
+  // postgres = one count for every API copy; memory = per process (tests,
+  // where each test app needs fresh counters)
+  RATE_LIMIT_STORE: z.enum(['postgres', 'memory']).default('postgres'),
   MAX_QUESTION_CHARS: z.coerce.number().default(2000),
 
   OLLAMA_URL: z.string().default('http://localhost:11434'),

@@ -16,7 +16,9 @@ target scale; the plan is built on the parts that already exist.
 
 Already in place for growth: idempotency keys (uploads by sha256, training
 starts by `Idempotency-Key` header), per-customer GPU-hour quota checked
-before a job starts, per-session rate limit (`RATE_LIMIT_PER_MINUTE`, 60),
+before a job starts, rate limits per user (`RATE_LIMIT_PER_MINUTE`, 60) and
+per customer (`CUSTOMER_RATE_LIMIT_PER_MINUTE`, 600) counted in Postgres so
+every API copy shares them (`rate_limit_hit`, `middleware/pg-rate-store.ts`),
 login limit (5 per minute per IP), and one request id through every log
 line.
 
@@ -42,7 +44,8 @@ line.
 
 **What broke first:**
 
-1. **The per-session rate limit**, by design: 3–4 virtual users share one
+1. **The rate limit**, by design (then per session, now per user): 3–4
+   virtual users share one
    login, so each session sent more than 60 requests a minute. These are
    correct 429 replies, not failures.
 2. **The single GPU.** Questions that need the model queue in Ollama one
@@ -118,10 +121,10 @@ best passages instead of an answer (`answer-question.ts`).
 - **Second model.** If a customer's add-on cannot be loaded, answer with
   the shared base model (scored 0.820 vs 0.902 for v3) and show which model
   answered (every answer already carries its model version).
-- **Per-customer limits.** Today the limit is per session (60 requests a
-  minute). In production: a token bucket in Redis keyed by customer id, with
-  requests per minute and model tokens per day set by plan, replying 429
-  with `Retry-After`. One busy customer then cannot slow the others.
+- **Per-customer limits.** Built: requests per minute per user (60) and
+  per customer (600), shared by every API copy through Postgres, replying 429. Still to add: model tokens per day set by plan, and moving the
+  counters to Redis when one Postgres row update per request becomes a cost
+  at 200 requests a second.
 
 ### Source library updated without downtime
 

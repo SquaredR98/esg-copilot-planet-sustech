@@ -9,5 +9,5 @@
  *   session-cookie.ts   the HttpOnly login cookie (set, clear, read)
  */
 export { authRouter } from './auth.routes.js';
-export { tokenFromCookie } from './session-cookie.js';
+export { requestToken } from './session-cookie.js';
 export { signToken, verifyToken } from './token.service.js';

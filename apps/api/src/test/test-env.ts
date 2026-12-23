@@ -32,6 +32,9 @@ export function switchToTestEnv() {
   process.env.MAIN_DATABASE_URL = mainDatabaseUrl();
   process.env.DATABASE_URL = testDatabaseUrl();
   process.env.UPLOAD_DIR = TEST_UPLOAD_DIR;
+  // each test app gets fresh counters (pg-rate-store.test.ts tests the
+  // shared store itself)
+  process.env.RATE_LIMIT_STORE = 'memory';
 }
 
 /** Loads ../../.env (Node 22 built-in); CI may set the variables instead. */

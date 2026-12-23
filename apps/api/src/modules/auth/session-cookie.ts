@@ -5,7 +5,7 @@
  *   (SameSite=Strict). API clients (curl, k6, Swagger) can still send
  *   "Authorization: Bearer <token>" instead.
  * Called by: auth.controller.ts (set on login, clear on logout),
- *   middleware/authenticate.ts (read).
+ *   middleware/authenticate.ts and rate-limit.ts (requestToken).
  *
  * Example:
  *   after login the reply has
@@ -32,6 +32,14 @@ export function setSessionCookie(req: Request, res: Response, token: string) {
 
 export function clearSessionCookie(req: Request, res: Response) {
   res.clearCookie(SESSION_COOKIE, options(req));
+}
+
+/** The caller's token: the Bearer header first, else the cookie; or ''. */
+export function requestToken(req: Request): string {
+  const header = req.headers.authorization ?? '';
+  return header.startsWith('Bearer ')
+    ? header.slice(7)
+    : tokenFromCookie(req.headers.cookie);
 }
 
 /** The token from a Cookie header, or '' when there is none. */

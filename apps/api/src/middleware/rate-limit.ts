@@ -1,40 +1,63 @@
 /**
- * What: limits how many requests one caller can make per minute.
- * Called by: app.ts (apiRateLimit, all routes) and auth.routes.ts
- *   (loginRateLimit, the login route only).
- * Calls: express-rate-limit (counts in memory).
+ * What: limits how many requests a caller can make per minute.
+ *   loginRateLimit  5 login tries per minute per IP (password guessing)
+ *   apiRateLimit    every route, two limits in a row:
+ *                   per user      RATE_LIMIT_PER_MINUTE (default 60);
+ *                                 not signed in: per IP
+ *                   per customer  CUSTOMER_RATE_LIMIT_PER_MINUTE (default
+ *                                 600), all its users together, so one
+ *                                 busy customer can't crowd out the others
+ * Called by: app.ts (apiRateLimit) and auth.routes.ts (loginRateLimit).
+ * Calls: express-rate-limit, pg-rate-store.ts (counts shared by every API
+ *   copy; RATE_LIMIT_STORE=memory counts per process, used in tests).
  *
  * Examples:
  *   6th login attempt from one IP within a minute
  *     -> 429 { error: 'Too many requests, try again in a minute' }
- *   RATE_LIMIT_PER_MINUTE (default 60) requests from one signed-in user
- *     -> the next one gets 429 until the minute is over
+ *   61st request of analyst@org01 in a minute, from ANY API copy -> 429
+ *   601st request of all org01 users together -> 429 for org01 only
  *
- * Functions, not constants: each app (and each test) gets its own counters.
- * Production note: in-memory counters are per API instance; several instances
- * need a shared store (Redis). See SCALING.md.
+ * Who is calling is read from the verified token (cookie or Bearer), so a
+ * forged token counts as "not signed in" (per IP).
  */
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import type { Request } from 'express';
+import { ipKeyGenerator, type Options, rateLimit } from 'express-rate-limit';
 import { env } from '@esg/shared';
+import { requestToken, verifyToken } from '../modules/auth/index.js';
+import { PgRateStore } from './pg-rate-store.js';
 
 const TOO_MANY = { error: 'Too many requests, try again in a minute' };
 
-/** Password guessing: 5 tries per minute per IP. */
-export function loginRateLimit() {
-  return rateLimit({ windowMs: 60_000, limit: 5, message: TOO_MANY });
+// ipKeyGenerator: an IPv6 caller counts per /56 block, so they can't dodge
+// the limit by rotating through their many addresses
+const ipOf = (req: Request) => ipKeyGenerator(req.ip ?? 'unknown');
+const callerOf = (req: Request) => verifyToken(requestToken(req));
+
+/** One limiter; its counters in Postgres unless RATE_LIMIT_STORE=memory. */
+function limiter(name: string, o: Partial<Options>) {
+  const store =
+    env().RATE_LIMIT_STORE === 'postgres'
+      ? new PgRateStore(`${name}:`)
+      : undefined; // express-rate-limit's memory store
+  return rateLimit({ windowMs: 60_000, message: TOO_MANY, store, ...o });
 }
 
-/** Everything: per signed-in user (token), or per IP when not signed in. */
+/** Password guessing: 5 tries per minute per IP. */
+export function loginRateLimit() {
+  return limiter('login', { limit: 5, keyGenerator: ipOf });
+}
+
+/** Per user (or IP), then per customer. Use as app.use(...apiRateLimit()). */
 export function apiRateLimit() {
-  return rateLimit({
-    windowMs: 60_000,
-    limit: env().RATE_LIMIT_PER_MINUTE,
-    message: TOO_MANY,
-    // the token's last 24 characters (its signature) identify the session
-    // ipKeyGenerator: an IPv6 caller counts per /56 block, so they can't
-    // dodge the limit by rotating through their many addresses
-    keyGenerator: (req) =>
-      req.headers.authorization?.slice(-24) ??
-      ipKeyGenerator(req.ip ?? 'unknown'),
-  });
+  return [
+    limiter('user', {
+      limit: env().RATE_LIMIT_PER_MINUTE,
+      keyGenerator: (req) => callerOf(req)?.userId ?? `ip-${ipOf(req)}`,
+    }),
+    limiter('customer', {
+      limit: env().CUSTOMER_RATE_LIMIT_PER_MINUTE,
+      keyGenerator: (req) => callerOf(req)?.customerId ?? '',
+      skip: (req) => !callerOf(req), // not signed in: the user limit only
+    }),
+  ];
 }

@@ -38,7 +38,7 @@ export function createApp(): Express {
   app.use(helmet()); // security headers (no sniffing, no framing, …)
   app.use(cors({ origin: [/localhost/, /127\.0\.0\.1/] }));
   app.use(express.json({ limit: BODY_LIMIT }));
-  app.use(apiRateLimit());
+  app.use(...apiRateLimit()); // per user, then per customer
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true });
