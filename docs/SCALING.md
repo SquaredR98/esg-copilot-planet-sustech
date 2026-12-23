@@ -65,7 +65,116 @@ did not wait on the model.
 | **Cost**                                    | The base model is shared; each customer adds 35 MB, not a 1.6 GB copy. Lookups and calculations bypass the model. Cache embeddings by passage hash.                                                                                                                                                                                                                                                                                                                                                         |
 | **Monitoring**                              | Request id already on every log line, and in each chat answer. Add OpenTelemetry traces (search, model, checks), and metrics: p95 per step, not-found rate, cost per customer. Alerts on dead-letter queue size and GPU queue length.                                                                                                                                                                                                                                                                       |
 
-## 4. What I would do first
+## 4. Design for the parts not built yet
+
+### Database for size
+
+- **Connection pooling.** Today each Node process has a pool of 10
+  connections (`packages/shared/src/db/index.ts`, `max: 10`). With many API
+  and worker copies, put PgBouncer (transaction mode) in front of Postgres
+  so hundreds of processes share about 100 server connections.
+- **Read replicas.** Search, chat history and admin lists read from
+  replicas. Writes (messages, audit log, uploads, jobs) and anything read
+  right after a write (a file's processing status) go to the primary. The
+  job queues (pg-boss, `SKIP LOCKED`) stay on the primary.
+- **Partitioning by period.** Besides `passage` by customer (section 3),
+  `message` and `audit_log` grow with time: range-partition them by month,
+  so old months can be detached and archived without slowing new writes.
+- **Cursor-based pagination.** Admin › Activity pages with
+  `?before=<event id>` and Admin › Answers with `?before=<time>`
+  (`admin/activity.repository.ts`, `admin/answers.repository.ts`). Every
+  other long list moves to the same pattern, each with an index on
+  `(customer_id, created_at)`, so page 1,000 costs the same as page 1.
+
+### Caching
+
+Nothing is cached today. The plan, in Redis:
+
+| What                     | Key                                                                      | Cleared when                                          |
+| ------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Question embedding       | customer id + embedding model + normalised question                      | embedding model changes                               |
+| Search results           | customer id + access groups + data generation + normalised question      | a file is added or deleted, or the library is updated |
+| Full answer (no history) | customer id + access groups + model version + data generation + question | new model published, or data generation changes       |
+
+- Every key starts with the customer id, so no lookup can return another
+  customer's entry, and access groups are in the key so a Finance answer
+  is never shown to an analyst.
+- **Data generation** is a counter per customer, raised on every upload,
+  deletion and library update. Raising it makes all older entries unused at
+  once; they expire after 1 hour.
+- Follow-up questions (with history) are not cached: the answer depends on
+  the conversation.
+
+### AI capacity
+
+Already built: 60 s timeout, 2 retries with backoff, replies capped at 512
+tokens (`shared/ollama.ts`), and an "AI unavailable" mode that shows the
+best passages instead of an answer (`answer-question.ts`).
+
+- **Circuit breaker.** Per model server: after 5 timeouts or errors within
+  30 s the breaker opens, and for the next 30 s chat goes straight to the
+  "AI unavailable" mode instead of making each user wait 60 s × 3. Then one
+  test request is let through; if it works, the breaker closes.
+- **Second model.** If a customer's add-on cannot be loaded, answer with
+  the shared base model (scored 0.820 vs 0.902 for v3) and show which model
+  answered (every answer already carries its model version).
+- **Per-customer limits.** Today the limit is per session (60 requests a
+  minute). In production: a token bucket in Redis keyed by customer id, with
+  requests per minute and model tokens per day set by plan, replying 429
+  with `Retry-After`. One busy customer then cannot slow the others.
+
+### Source library updated without downtime
+
+The library is the `shared` customer's passages; search adds them to every
+customer's own (`visiblePassages` in `shared/db/search.ts`). Today search
+filters on `deleted = false` only.
+
+1. A new edition of a file is uploaded as a new `source_file` with status
+   `processing`; the old one keeps answering.
+2. Search also filters on `status = 'ready'`, so half-processed files are
+   never seen.
+3. When all new files are ready, one transaction marks the old edition
+   deleted. Users see the switch at once, with no gap.
+4. A new embedding model: write the new vectors to a second column, build
+   its index with `CREATE INDEX CONCURRENTLY`, switch search, then drop
+   the old column.
+
+Trained models keep pointing at the dataset version they were trained on,
+so a library update never changes what an existing model learned. Each
+source card shows the file's sha256, so an old answer still shows which
+edition it quoted.
+
+### Cost per 1,000 requests (estimate)
+
+Worked out from the load test, not measured per answer:
+
+- Half the load-test questions needed the model (2 of the 4); lookups and
+  calculations cost almost nothing.
+- The GPU was at 100 % for about 170 s and produced about 105 model
+  answers: roughly **1.6 GPU-seconds per model answer** with Ollama
+  answering one at a time.
+- 1,000 requests with half needing the model is about **13 GPU-minutes**:
+  - on this PC (~200 W, same rate as TRAINING.md): about **0.005 USD**;
+  - on a rented 24 GB GPU at ~0.40 USD/h: about **0.09 USD**;
+  - with vLLM batching many answers at once, several times less (not
+    measured here).
+- For a hosted model priced per token: each model question sends about
+  2,000 tokens (system prompt + 6 passages) and gets about 150 back, so
+  1,000 requests ≈ 1 M input + 0.075 M output tokens at that price.
+
+Biggest cost drivers:
+
+1. **GPUs kept on for peaks.** 200 questions a second at peak means paying
+   for capacity that sits idle at night; autoscaling and spot GPUs matter
+   more than anything else.
+2. **Prompt length.** Six passages per question is most of the tokens;
+   fewer, better-ranked passages cut cost directly.
+3. **Share of questions that reach the model.** Code answers numbers,
+   and caching (above) answers repeats.
+4. **Training** is small by comparison (about 0.02 USD per run on a rented
+   GPU, TRAINING.md).
+
+## 5. What I would do first
 
 1. vLLM multi-LoRA instead of merged Ollama models (the measured bottleneck).
 2. Streaming answers.
