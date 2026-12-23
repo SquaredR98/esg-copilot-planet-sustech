@@ -33,6 +33,17 @@ export const askQuestion = (conversationId: string, question: string) =>
  * fetch it, then open the downloaded copy (at the cited PDF page).
  * Returns false if the file can't be opened.
  */
+/** 👍 = 1, 👎 = -1 (+ optional reason) on one saved answer. */
+export const sendFeedback = (v: {
+  messageId: string;
+  rating: 1 | -1;
+  reason?: string;
+}) =>
+  api<{ ok: true }>(`/api/messages/${v.messageId}/feedback`, {
+    method: 'POST',
+    json: { rating: v.rating, reason: v.reason },
+  });
+
 export async function openSourceFile(url: string): Promise<boolean> {
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${getToken()}` },

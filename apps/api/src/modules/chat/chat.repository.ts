@@ -82,8 +82,13 @@ export async function listHistory(conversationId: string): Promise<ChatMsg[]> {
 
 export type NewMessage = typeof message.$inferInsert;
 
+/** Saves the rows in order; returns their ids (same order). */
 export async function insertMessages(rows: NewMessage[]) {
-  await db().insert(message).values(rows);
+  const saved = await db()
+    .insert(message)
+    .values(rows)
+    .returning({ id: message.id });
+  return saved.map((r) => r.id);
 }
 
 export async function findOwnMessage(id: string, customerId: string) {

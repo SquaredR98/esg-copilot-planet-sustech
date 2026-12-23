@@ -1,35 +1,61 @@
 /**
- * What: 👍 / 👎 under an answer; one click, then both are disabled.
- * Used by: AnswerCard.
+ * What: 👍 / 👎 under an answer, saved with the answer's message id.
+ *   👍 saves at once; 👎 first asks what was wrong (optional), then saves.
+ *   After saving, both buttons are disabled.
+ * Used by: AnswerCard. Calls: hooks/use-send-feedback.ts.
  *
- * NOT SAVED YET (23 Dec 2026): it only says "Thanks for the feedback".
- * The API has POST /api/messages/:id/feedback, but the answer doesn't
- * carry its message id yet, so there is nothing to send it with.
+ * Example: 👎, "wrong year", Send -> POST /api/messages/m_…/feedback
+ *   { rating: -1, reason: 'wrong year' } -> "Thanks for the feedback"
  */
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useSendFeedback } from '../hooks/use-send-feedback';
 
-export function FeedbackButtons() {
-  const [rated, setRated] = useState<1 | -1 | null>(null);
+export function FeedbackButtons({ messageId }: { messageId?: string }) {
+  const [askReason, setAskReason] = useState(false);
+  const [reason, setReason] = useState('');
+  const send = useSendFeedback();
+  if (!messageId) return null; // nothing saved to rate
+  const done = send.isSuccess || send.isPending;
+  const save = (rating: 1 | -1) =>
+    send.mutate({ messageId, rating, reason: reason.trim() || undefined });
   return (
-    <div className="flex gap-1">
-      {([1, -1] as const).map((r) => (
+    <div className="space-y-2">
+      <div className="flex gap-1">
         <Button
-          key={r}
-          variant={rated === r ? 'secondary' : 'ghost'}
+          variant="ghost"
           size="icon-sm"
-          disabled={rated !== null}
-          aria-label={r === 1 ? 'Helpful' : 'Not helpful'}
-          onClick={() => {
-            setRated(r);
-            toast.success('Thanks for the feedback');
-          }}
+          aria-label="Helpful"
+          disabled={done}
+          onClick={() => save(1)}
         >
-          {r === 1 ? <ThumbsUp /> : <ThumbsDown />}
+          <ThumbsUp />
         </Button>
-      ))}
+        <Button
+          variant={askReason ? 'secondary' : 'ghost'}
+          size="icon-sm"
+          aria-label="Not helpful"
+          disabled={done}
+          onClick={() => setAskReason(true)}
+        >
+          <ThumbsDown />
+        </Button>
+      </div>
+      {askReason && !send.isSuccess && (
+        <div className="flex max-w-md gap-2">
+          <Input
+            value={reason}
+            maxLength={1000}
+            placeholder="What was wrong? (optional)"
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <Button size="sm" disabled={done} onClick={() => save(-1)}>
+            Send
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

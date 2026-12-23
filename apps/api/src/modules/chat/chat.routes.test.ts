@@ -76,4 +76,15 @@ describe('feedback', () => {
       .send({ rating: 5 });
     expect([unknown.status, bad.status]).toEqual([404, 400]);
   });
+
+  it('answer has its id: owner rates it, other org 404', async () => {
+    const id = await newConversation(ORG01_ANALYST);
+    const a = await askIn(ORG01_ANALYST, id, 'hi');
+    expect(a.body.messageId).toMatch(/^m_/);
+    const url = `/api/messages/${a.body.messageId}/feedback`;
+    const body = { rating: -1, reason: 'wrong year' };
+    const own = await request(app).post(url).set(as(ORG01_ANALYST)).send(body);
+    const other = await request(app).post(url).set(as(ORG02_ADMIN)).send(body);
+    expect([own.status, other.status]).toEqual([200, 404]);
+  });
 });

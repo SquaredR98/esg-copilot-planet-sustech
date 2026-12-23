@@ -39,6 +39,8 @@ export const ChatAnswer = z.object({
   requestId: z.string(),
   // Sentences taken out because the sources did not back them (shown to user)
   removedStatements: z.array(z.string()).optional(),
+  // Id of the saved answer, so the user can rate it (feedback)
+  messageId: z.string().optional(),
 });
 export type ChatAnswer = z.infer<typeof ChatAnswer>;
 

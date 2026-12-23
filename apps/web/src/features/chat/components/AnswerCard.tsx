@@ -33,7 +33,7 @@ export function AnswerCard({ a }: { a: ChatAnswer }) {
         <p className="whitespace-pre-wrap">{a.answer}</p>
         <RemovedStatements items={a.removedStatements} />
         <SourceList sources={a.sources} />
-        <FeedbackButtons />
+        <FeedbackButtons messageId={a.messageId} />
       </CardContent>
     </Card>
   );

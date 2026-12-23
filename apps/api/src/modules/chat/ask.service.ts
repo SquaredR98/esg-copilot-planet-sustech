@@ -9,9 +9,10 @@
  *     modelVersion: 'base' }
  *   ask(analyst, 'c_865b…', { question: 'How much electricity …?' },
  *       'req_1a2b3c4d')
- *   -> the ChatAnswer from answerQuestion (see its header), and two message
- *      rows saved: the question (role user) and the answer (role
- *      assistant, with the whole reply + time taken in `trace`)
+ *   -> the ChatAnswer from answerQuestion (see its header) + messageId
+ *      'm_…' (what 👍 / 👎 rate), and two message rows saved: the
+ *      question (role user) and the answer (role assistant, with the
+ *      whole reply + time taken in `trace`)
  */
 import type { ChatAnswer } from '@esg/shared';
 import type { z } from 'zod';
@@ -52,8 +53,9 @@ export async function ask(
     modelVersion: model.id,
     requestId,
   });
-  await saveTurn(p, conv.id, body.question, result, Date.now() - started);
-  return result;
+  const ms = Date.now() - started;
+  const messageId = await saveTurn(p, conv.id, body.question, result, ms);
+  return { ...result, messageId };
 }
 
 async function saveTurn(
@@ -64,7 +66,7 @@ async function saveTurn(
   ms: number,
 ) {
   const common = { conversationId, customerId: p.customerId };
-  await chatDb.insertMessages([
+  const [, answerId] = await chatDb.insertMessages([
     { ...common, role: 'user', content: question },
     {
       ...common,
@@ -74,4 +76,5 @@ async function saveTurn(
       trace: { ...result, ms },
     },
   ]);
+  return answerId!; // the assistant message: what feedback rates
 }
