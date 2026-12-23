@@ -30,17 +30,20 @@ export async function api<T = unknown>(
   const data = res.headers.get('content-type')?.includes('json')
     ? await res.json()
     : await res.text();
-  if (!res.ok) {
-    // Token expired or invalid (not a wrong password on the login form):
-    // tell the app, which signs out and shows the login page.
-    if (res.status === 401 && path !== '/api/auth/login') {
-      window.dispatchEvent(new Event(SESSION_EXPIRED));
-    }
-    const msg =
-      typeof data === 'object' && data && 'error' in data
-        ? String((data as { error: unknown }).error)
-        : res.statusText;
-    throw new ApiError(res.status, msg, data);
-  }
+  if (!res.ok) throw apiError(res, path, data);
   return data as T;
+}
+
+/** A failed reply as an ApiError (also used by lib/sse.ts). */
+export function apiError(res: Response, path: string, data: unknown) {
+  // Token expired or invalid (not a wrong password on the login form):
+  // tell the app, which signs out and shows the login page.
+  if (res.status === 401 && path !== '/api/auth/login') {
+    window.dispatchEvent(new Event(SESSION_EXPIRED));
+  }
+  const msg =
+    typeof data === 'object' && data && 'error' in data
+      ? String((data as { error: unknown }).error)
+      : res.statusText;
+  return new ApiError(res.status, msg, data);
 }

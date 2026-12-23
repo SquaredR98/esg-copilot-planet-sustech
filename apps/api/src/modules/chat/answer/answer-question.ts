@@ -17,7 +17,7 @@
  *   5. pick-quotes.ts                    -> a real quote per source used
  *   6. to-source.ts                      -> source cards with "open" links
  *   Some removed -> 'partial'; none left -> 'not_found'; no AI -> 'partial'.
- * Called by: ../ask.service.ts.
+ * Called by: ../ask.service.ts, stream-answer.ts (the same steps, streamed).
  *
  * Examples (real, test run 23 Dec 2026, org01 analyst, base model):
  *   'By when must monthly ESG data be entered?' -> answered: 'Monthly ESG
@@ -64,31 +64,57 @@ export interface AnswerInput {
 }
 
 type Base = Omit<ChatAnswer, 'answer' | 'status'>;
+/** Steps 1 - 2 either finish the answer, or give the model's input. */
+export type Prepared = { done: ChatAnswer } | { base: Base; hits: Hit[] };
 
 export async function answerQuestion(a: AnswerInput): Promise<ChatAnswer> {
+  const p = await prepareAnswer(a);
+  if ('done' in p) return p.done;
+  const reply = await askModel(a.question, p.hits, a.history, a.modelName);
+  return finishAnswer(p.base, reply, p.hits);
+}
+
+/** Steps 1 - 2: small talk, guard, code answers, search, relevance gate */
+export async function prepareAnswer(a: AnswerInput): Promise<Prepared> {
   const base: Base = {
     modelVersion: a.modelVersion,
     requestId: a.requestId,
     sources: [],
     helperCalls: [],
   };
-  if (isSmallTalk(a.question))
-    return { ...base, answer: SMALL_TALK_TEXT, status: 'needs_clarification' };
-  if (looksLikeInstruction(a.question))
-    return { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
+
+  if (isSmallTalk(a.question)) {
+    return {
+      done: { ...base, answer: SMALL_TALK_TEXT, status: 'needs_clarification' },
+    };
+  }
+  if (looksLikeInstruction(a.question)) {
+    return {
+      done: { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' },
+    };
+  }
   const direct =
     (await calcAnswer(a.principal, a.question, base)) ??
     (await lookupAnswer(a.principal, a.question, a.history, base));
-  if (direct) return direct;
+
+  if (direct) return { done: direct };
+
   const query = searchQuery(a.question, a.history);
   if (!isOnTopic(query))
-    return { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
+    return { done: { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' } };
   const hits = withoutInstructions(await search(a.principal, query));
   base.found = hits.map(toFound); // for the admin's answer details
   if (!isRelevant(hits))
-    return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
+    return { done: { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' } };
+  return { base, hits };
+}
 
-  const reply = await askModel(a.question, hits, a.history, a.modelName);
+/** Steps 4 - 6 on the model's reply (whole, or the end of a stream). */
+export function finishAnswer(
+  base: Base,
+  reply: ModelReply | null | 'unavailable',
+  hits: Hit[],
+): ChatAnswer {
   if (reply === 'unavailable') return passagesOnly(base, hits);
   if (reply?.status !== 'answered') return notAnswered(base, reply);
   return checkedAnswer(base, reply, hits);

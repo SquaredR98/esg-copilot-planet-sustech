@@ -42,7 +42,11 @@ export default function ChatPage() {
           </Button>
         </div>
       </div>
-      <ChatThread turns={chat.turns} isAsking={chat.isAsking} />
+      <ChatThread
+        turns={chat.turns}
+        isAsking={chat.isAsking}
+        draft={chat.draft}
+      />
       <QuestionBox isAsking={chat.isAsking} onAsk={chat.ask} />
     </div>
   );

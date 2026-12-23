@@ -1,17 +1,19 @@
 /**
  * What: every call the chat page makes to the API.
  * Used by: hooks/use-chat, SourceList.
- * Calls: lib/api.ts.
+ * Calls: lib/api.ts, lib/sse.ts.
  *
  * Examples (real, org01 analyst):
  *   startConversation() -> 'c_d7390f37ba74'
- *   askQuestion('c_d739…', 'How much diesel was used in backup
- *     generators?') -> { status: 'answered', answer: '41,500 litres [4]',
- *     sources: [{ id: 4, file: 'org01-energy-note.md', page: 1, … }] }
+ *   askQuestionStream('c_d739…', 'How much diesel was used in backup
+ *     generators?', onSentence) -> { status: 'answered', answer: '41,500
+ *     litres [4]', sources: [{ id: 4, file: 'org01-energy-note.md', … }] }
+ *     (onSentence gets each checked sentence before that, as it arrives)
  *   openSourceFile('/api/files/f_908e9356ce0d/view?page=1') -> opens the
  *     file in a new tab at page 1
  */
 import { api } from '@/lib/api';
+import { postEvents } from '@/lib/sse';
 import type { ChatAnswer, ChatModel } from './chat.types';
 
 /** modelVersion: the version picked in chat; none = the server's default. */
@@ -29,11 +31,27 @@ export async function fetchChatModels() {
   return all.filter((m) => m.status === 'published');
 }
 
-export const askQuestion = (conversationId: string, question: string) =>
-  api<ChatAnswer>(`/api/conversations/${conversationId}/messages`, {
-    method: 'POST',
-    json: { question },
-  });
+/**
+ * Ask, streamed: onSentence gets each checked sentence as it arrives; the
+ * promise resolves with the whole answer (the 'done' event), the same
+ * reply POST …/messages gives.
+ */
+export async function askQuestionStream(
+  conversationId: string,
+  question: string,
+  onSentence: (text: string) => void,
+): Promise<ChatAnswer> {
+  const url = `/api/conversations/${conversationId}/messages/stream`;
+  for await (const e of postEvents(url, { question })) {
+    if (e.event === 'sentence') onSentence((e.data as { text: string }).text);
+    if (e.event === 'done') return (e.data as { answer: ChatAnswer }).answer;
+    if (e.event === 'error') {
+      const { requestId } = e.data as { requestId: string };
+      throw new Error(`Internal error (${requestId})`);
+    }
+  }
+  throw new Error('The answer stopped before it finished');
+}
 
 /**
  * Opening a file: fetch it (the session cookie goes along), then open the

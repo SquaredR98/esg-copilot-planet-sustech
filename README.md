@@ -95,7 +95,7 @@ upload the starter files on the Data page. Demo users:
 
 ```bash
 pnpm check     # format, 80-column limit, lint, types, then all tests:
-               # 230 TypeScript (shared, web, worker, API) + 6 Python
+               # 247 TypeScript (shared, web, worker, API) + 6 Python
 ```
 
 - **Trainer tests** (`training/tests`, also run by `pnpm check`) need
@@ -169,7 +169,9 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
 - Chat: answers checked sentence by sentence, real quotes with links that
   open the file at the page / row; numbers, factors and calculations by
   code; follow-ups; clarifying questions; off-topic and injection refusals.
-  Pick any published version to chat with; thumbs up / down saved with an
+  Answers stream: each sentence appears as soon as a source backs it
+  (server-sent events), and unbacked sentences are never sent. Pick any
+  published version to chat with; thumbs up / down saved with an
   optional reason.
 - Admin: usage overview, activity log, and every answer with its model
   version, the passages search found (with scores), the checks performed
@@ -184,7 +186,6 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
 
 **Missing**
 
-- Answers are not streamed word by word (the whole checked answer is sent).
 - Rolling back is "publish an older version"; no separate retire button.
 - Saved feedback is not yet turned into training examples (optional
   extra in 3.11).
@@ -203,7 +204,7 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
 - **Search ranking:** some answers come from the wrong library passage
   (e.g. GRI 305-1); test questions D04, Q03, Q05, Q06 still fail.
 - **Serving:** one GPU answers one question at a time; p95 5 s at 10 users
-  (SCALING.md). Production: vLLM multi-LoRA, streaming.
+  (SCALING.md). Production: vLLM multi-LoRA.
 - **Two model tools (Hugging Face to train, Ollama to serve):** chat and
   embeddings were already running on Ollama, and a second model server
   (vLLM) beside it and the trainer would not fit in the PC's 8 GB of GPU

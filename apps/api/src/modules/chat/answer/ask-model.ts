@@ -24,6 +24,7 @@ import {
   buildMessages,
   chat,
   type ChatMsg,
+  chatStream,
   LLMUnavailable,
   MODEL_REPLY_SCHEMA,
   type ModelReply,
@@ -46,4 +47,15 @@ export async function askModel(
     if (e instanceof LLMUnavailable) return 'unavailable';
     throw e;
   }
+}
+
+/** The same prompt as askModel, but the reply arrives piece by piece. */
+export function streamModel(
+  question: string,
+  hits: Hit[],
+  history: ChatMsg[],
+  modelName: string,
+): AsyncGenerator<string> {
+  const messages = buildMessages(question, hits.map(toPromptPassage), history);
+  return chatStream(messages, modelName, { schema: MODEL_REPLY_SCHEMA });
 }

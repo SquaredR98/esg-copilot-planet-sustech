@@ -58,12 +58,17 @@ export async function chat(
 
 /**
  * Streams text deltas (server-sent events from the OpenAI-compatible endpoint).
+ * with opts.schema the reply is forced into that JSON, as in chat()
  */
 export async function* chatStream(
   messages: ChatMsg[],
   model: string,
-  maxTokens = 512,
+  opts: { maxTokens?: number; schema?: object } = {},
 ): AsyncGenerator<string> {
+  const { maxTokens = 512, schema } = opts;
+  const responseFormat = schema
+    ? { type: 'json_schema', json_schema: { name: 'reply', schema } }
+    : undefined;
   let res: Response;
   try {
     res = await post('/v1/chat/completions', {
@@ -72,6 +77,7 @@ export async function* chatStream(
       max_tokens: maxTokens,
       temperature: 0.1,
       stream: true,
+      response_format: responseFormat,
     });
   } catch (e) {
     throw new LLMUnavailable(String(e));

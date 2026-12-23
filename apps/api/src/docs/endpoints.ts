@@ -42,6 +42,9 @@ function tagOf(path: string) {
 }
 
 const EXAMPLES = '/api/versions/:versionId/examples';
+const ASK = '/api/conversations/:id/messages';
+const ASK_STREAM = `${ASK}/stream`; // server-sent events
+const ASKED = { body: chat.AskRequest };
 
 export const ENDPOINTS: Endpoint[] = [
   e('post', '/api/auth/login', 'anyone', 'Sign in; returns a 1-hour token', {
@@ -144,13 +147,8 @@ export const ENDPOINTS: Endpoint[] = [
   e('post', '/api/conversations', 'signed-in', 'Start a conversation', {
     body: chat.StartConversationBody,
   }),
-  e(
-    'post',
-    '/api/conversations/:id/messages',
-    'signed-in',
-    'Ask a question: answer with checked sources',
-    { body: chat.AskRequest },
-  ),
+  e('post', ASK, 'signed-in', 'Ask: answer with checked sources', ASKED),
+  e('post', ASK_STREAM, 'signed-in', 'Ask, streamed (sentences, done)', ASKED),
   e('post', '/api/messages/:id/feedback', 'signed-in', 'Thumbs up / down', {
     body: chat.FeedbackRequest,
   }),

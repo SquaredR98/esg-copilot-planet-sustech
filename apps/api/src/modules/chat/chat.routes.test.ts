@@ -29,6 +29,11 @@ const askIn = (token: string, id: string, question: string) =>
     .post(`/api/conversations/${id}/messages`)
     .set(as(token))
     .send({ question });
+const askStreamIn = (token: string, id: string, question: string) =>
+  request(app)
+    .post(`/api/conversations/${id}/messages/stream`)
+    .set(as(token))
+    .send({ question });
 
 describe('asking', () => {
   it('"hi" -> the fixed small-talk reply, no sources', async () => {
@@ -86,5 +91,24 @@ describe('feedback', () => {
     const own = await request(app).post(url).set(as(ORG01_ANALYST)).send(body);
     const other = await request(app).post(url).set(as(ORG02_ADMIN)).send(body);
     expect([own.status, other.status]).toEqual([200, 404]);
+  });
+});
+
+describe('asking, streamed', () => {
+  it('"hi" -> one done event, saved like a normal answer', async () => {
+    const id = await newConversation(ORG01_ANALYST);
+    const r = await askStreamIn(ORG01_ANALYST, id, 'hi');
+    expect(r.headers['content-type']).toMatch(/^text\/event-stream/);
+    expect(r.text.startsWith('event: done\ndata: ')).toBe(true);
+    const done = JSON.parse(r.text.split('data: ')[1]!);
+    expect(done.answer.status).toBe('needs_clarification');
+    expect(done.answer.messageId).toMatch(/^m_/);
+  });
+
+  it("someone else's conversation -> 404 JSON, not a stream", async () => {
+    const id = await newConversation(ORG01_ADMIN);
+    const r = await askStreamIn(ORG02_ADMIN, id, 'hi');
+    expect(r.status).toBe(404);
+    expect(r.body.error).toBe('conversation not found');
   });
 });

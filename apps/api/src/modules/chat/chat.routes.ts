@@ -7,6 +7,9 @@
  *                                          -> validateBody -> start
  *   POST /api/conversations/:id/messages   authenticate
  *                                          -> validateBody(AskRequest) -> ask
+ *   POST /api/conversations/:id/messages/stream   (same, streamed)
+ *                                          authenticate
+ *                                          -> validateBody -> askStream
  *   POST /api/messages/:id/feedback        authenticate
  *                                          -> validateBody -> feedback
  *
@@ -36,6 +39,12 @@ export function chatRouter(): Router {
     authenticate,
     validateBody(AskRequest),
     c.ask,
+  );
+  r.post(
+    '/conversations/:id/messages/stream',
+    authenticate,
+    validateBody(AskRequest),
+    c.askStream,
   );
   r.post(
     '/messages/:id/feedback',
