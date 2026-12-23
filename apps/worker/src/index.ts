@@ -4,7 +4,9 @@
  * (training/trainer.py).
  */
 import { PgBoss } from 'pg-boss';
+import { eq } from 'drizzle-orm';
 import { env, QUEUES } from '@esg/shared';
+import { db, refreshVersions, sourceFile } from '@esg/shared/db';
 import { ingestFile } from './ingest/ingest.js';
 
 const boss = new PgBoss(env().DATABASE_URL);
@@ -22,11 +24,24 @@ for (const name of Object.values(QUEUES)) {
 await boss.work<{ fileId: string; datasetId: string }>(
   QUEUES.ingest,
   async ([job]) => {
-    const summary = await ingestFile(job!.data.fileId);
-    console.log('ingested', job!.data.fileId, summary);
-    // TODO: write summary into the dataset_version (pages, passages, masked
-    // counts, warnings) and mark it ready
-    return summary;
+    const { fileId } = job!.data;
+    try {
+      const summary = await ingestFile(fileId);
+      console.log('ingested', fileId, summary);
+      return summary;
+    } catch (e) {
+      // Shown on the Data page. pg-boss retries; a later success sets ready.
+      await db()
+        .update(sourceFile)
+        .set({
+          status: 'failed',
+          summary: { error: publicError(e) },
+        })
+        .where(eq(sourceFile.id, fileId));
+      throw e;
+    } finally {
+      await refreshVersions(fileId); // versions holding this file recount
+    }
   },
 );
 
@@ -41,3 +56,9 @@ await boss.work(QUEUES.evaluate, async () => {
 });
 
 console.log('worker started');
+
+/** Error text for the Data page: no server paths, kept short. */
+function publicError(e: unknown) {
+  const msg = e instanceof Error ? e.message : String(e);
+  return msg.replace(/\S*\/\S+/g, '<path>').slice(0, 300);
+}

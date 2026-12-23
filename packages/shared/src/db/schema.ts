@@ -53,6 +53,15 @@ export const appUser = pgTable('app_user', {
   createdAt: createdAt(),
 });
 
+/** What reading one file found. Versions add these up. */
+export type FileSummary = {
+  pages?: number;
+  passages?: number;
+  masked?: Record<string, number>; // e.g. { email: 3, phone: 1 }
+  warnings?: string[];
+  error?: string;
+};
+
 // --- Data --------------------------------------------------------------------
 
 export const dataset = pgTable(
@@ -107,6 +116,12 @@ export const sourceFile = pgTable(
     accessGroup: text('access_group').default('all_staff').notNull(),
     uploadedBy: text('uploaded_by'),
     deleted: boolean('deleted').default(false).notNull(),
+    // Set by the worker: processing -> ready (or failed after retries)
+    status: text('status', { enum: ['processing', 'ready', 'failed'] })
+      .default('processing')
+      .notNull(),
+    /** pages, passages, masked counts, warnings (see FileSummary) */
+    summary: jsonb('summary').$type<FileSummary>().default({}).notNull(),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('uq_file_customer_sha').on(t.customerId, t.sha256)],

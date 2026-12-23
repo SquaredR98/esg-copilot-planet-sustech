@@ -19,3 +19,4 @@ export function db() {
 }
 
 export type DB = ReturnType<typeof db>;
+export * from './versions.js';

@@ -55,20 +55,21 @@ export async function ingestFile(fileId: string) {
     });
   }
 
+  const summary = {
+    pages: parsed.pageCount,
+    passages: rows.length,
+    masked,
+    warnings: parsed.warnings,
+  };
   await db().transaction(async (tx) => {
     // idempotent: a retried job replaces, never duplicates
     await tx.delete(passage).where(eq(passage.fileId, file.id));
     if (rows.length) await tx.insert(passage).values(rows);
     await tx
       .update(sourceFile)
-      .set({ pageCount: parsed.pageCount })
+      .set({ pageCount: parsed.pageCount, status: 'ready', summary })
       .where(eq(sourceFile.id, file.id));
   });
 
-  return {
-    pages: parsed.pageCount,
-    passages: rows.length,
-    masked,
-    warnings: parsed.warnings,
-  };
+  return summary;
 }

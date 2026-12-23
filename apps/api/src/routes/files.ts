@@ -6,7 +6,14 @@ import { and, eq, inArray, or } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { env, QUEUES } from '@esg/shared';
-import { auditLog, dataset, db, sourceFile } from '@esg/shared/db';
+import {
+  auditLog,
+  createVersion,
+  dataset,
+  db,
+  latestVersion,
+  sourceFile,
+} from '@esg/shared/db';
 import { queue } from '../queue.js';
 
 const ALLOWED_EXT = new Set([
@@ -81,8 +88,8 @@ export const fileRoutes: FastifyPluginAsyncZod = async (app) => {
             eq(sourceFile.sha256, sha256),
           ),
         );
-      if (existing)
-        // identical upload does nothing
+      if (existing && !existing.deleted)
+        // identical upload does nothing: no new file, no new version
         return { fileId: existing.id, duplicate: true, jobId: null };
 
       // Stored under a server-generated name; the user's file name is only
@@ -91,25 +98,43 @@ export const fileRoutes: FastifyPluginAsyncZod = async (app) => {
       await mkdir(path.dirname(dest), { recursive: true });
       await writeFile(dest, data);
 
-      const [f] = await db()
-        .insert(sourceFile)
+      const values = {
+        customerId: p.customerId,
+        fileName,
+        sha256,
+        mimeType: part.mimetype,
+        storageUri: dest,
+        accessGroup,
+        uploadedBy: p.userId,
+        deleted: false,
+        status: 'processing' as const,
+        summary: {},
+      };
+      // A file deleted earlier and uploaded again comes back as the same row
+      // (one row per customer + content).
+      const [f] = existing
+        ? await db()
+            .update(sourceFile)
+            .set(values)
+            .where(eq(sourceFile.id, existing.id))
+            .returning()
+        : await db().insert(sourceFile).values(values).returning();
+
+      // Every upload = a new version: the previous files + this one.
+      const prev = await latestVersion(ds.id);
+      const v = await createVersion(ds.id, p.customerId, [
+        ...(prev?.fileIds ?? []),
+        f!.id,
+      ]);
+      await db()
+        .insert(auditLog)
         .values({
           customerId: p.customerId,
-          fileName,
-          sha256,
-          mimeType: part.mimetype,
-          storageUri: dest,
-          accessGroup,
-          uploadedBy: p.userId,
-        })
-        .returning();
-      await db().insert(auditLog).values({
-        customerId: p.customerId,
-        userId: p.userId,
-        action: 'file.upload',
-        target: f!.id,
-        detail: { fileName, sha256 },
-      });
+          userId: p.userId,
+          action: 'file.upload',
+          target: f!.id,
+          detail: { fileName, sha256, version: v.version },
+        });
       const jobId = await (
         await queue()
       ).send(
@@ -117,8 +142,7 @@ export const fileRoutes: FastifyPluginAsyncZod = async (app) => {
         { fileId: f!.id, datasetId: ds.id },
         { singletonKey: `ingest:${f!.id}` },
       );
-      // TODO: create a new dataset_version that includes this file
-      return { fileId: f!.id, duplicate: false, jobId };
+      return { fileId: f!.id, duplicate: false, jobId, version: v.version };
     },
   );
 
