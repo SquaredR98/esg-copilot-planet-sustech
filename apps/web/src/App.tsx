@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react';
+import { Leaf, LogOut } from 'lucide-react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useAuth } from './lib/auth';
@@ -24,8 +24,15 @@ export default function App() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex items-center gap-6 border-b px-6 py-3">
-        <span className="font-semibold">ESG Knowledge Copilot</span>
+      <header
+        className={cn(
+          'flex items-center gap-6 px-6 py-3',
+          'bg-primary text-primary-foreground',
+        )}
+      >
+        <span className="flex items-center gap-2 font-heading font-semibold">
+          <Leaf className="size-4" /> ESG Knowledge Copilot
+        </span>
         <nav className="flex gap-1">
           {links.map((l) => (
             <NavLink
@@ -35,8 +42,11 @@ export default function App() {
                 cn(
                   'rounded-md px-3 py-1.5 text-sm',
                   isActive
-                    ? 'bg-muted font-medium'
-                    : 'text-muted-foreground hover:text-foreground',
+                    ? 'bg-primary-foreground/15 font-medium'
+                    : cn(
+                        'text-primary-foreground/70',
+                        'hover:text-primary-foreground',
+                      ),
                 )
               }
             >
@@ -47,7 +57,7 @@ export default function App() {
         <div
           className={cn(
             'ml-auto flex items-center gap-3',
-            'text-sm text-muted-foreground',
+            'text-sm text-primary-foreground/80',
           )}
         >
           <span>
@@ -58,6 +68,10 @@ export default function App() {
             size="icon"
             onClick={logout}
             aria-label="Log out"
+            className={cn(
+              'hover:bg-primary-foreground/10',
+              'hover:text-primary-foreground',
+            )}
           >
             <LogOut />
           </Button>

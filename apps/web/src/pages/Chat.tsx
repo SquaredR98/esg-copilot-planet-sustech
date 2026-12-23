@@ -170,8 +170,14 @@ function AnswerCard({ a }: { a: ChatAnswer }) {
         {a.sources.length > 0 && (
           <ol className="space-y-2 border-t pt-3 text-sm">
             {a.sources.map((s) => (
-              <li key={s.id} className="flex gap-2">
-                <span className="font-medium">[{s.id}]</span>
+              <li
+                key={s.id}
+                className={cn(
+                  'flex gap-2 rounded-md p-2',
+                  'border-l-4 border-citation bg-citation-muted',
+                )}
+              >
+                <span className="font-semibold text-citation">[{s.id}]</span>
                 <div className="flex-1">
                   <button
                     type="button"
