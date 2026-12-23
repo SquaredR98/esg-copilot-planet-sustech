@@ -1,7 +1,7 @@
 """The training settings handed to TRL's SFTTrainer.
 
 From the preset (presets.json): epochs, batch size, gradient accumulation,
-learning rate, max sequence length (quick: 1 epoch, lr 0.0002, 1536
+learning rate, max sequence length (quick: 1 epoch, lr 0.0002, 3072
 tokens). Fixed here:
   - completion_only_loss: the loss counts only the assistant's JSON reply,
     not the prompt or the sources. The model learns HOW to answer (cite,

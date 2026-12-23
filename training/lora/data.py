@@ -12,10 +12,9 @@ fit_small_dataset: one optimizer step = batch_size * grad_accum examples
   = 3 -> 3 examples per step -> 12 steps.
 The values actually used are saved in train_meta.json.
 
-KNOWN ISSUE (23 Dec): 31 of org01's 35 examples are longer than the quick
-preset's max_seq_len (1536 tokens; median 2143, max 2823, because each
-carries up to 6 sources), and TRL leaves them out: the real run made 2
-steps on ~4 examples. To decide before the real training run.
+max_seq_len is 3072 tokens: an example carries up to 6 sources, so org01's
+are 294-2823 tokens (median 2143). With the old 1536, 31 of 35 were left
+out (2 steps on ~4 examples); now 12 steps on all 35, peak 2.8 GB GPU.
 """
 
 MIN_STEPS = 10
