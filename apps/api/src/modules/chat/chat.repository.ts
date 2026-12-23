@@ -70,13 +70,21 @@ export async function findOwnConversation(id: string, p: Principal) {
   return row;
 }
 
-/** Earlier turns, oldest first, as chat messages for the prompt. */
+/**
+ * Earlier turns, oldest first, as chat messages for the prompt. A turn's
+ * question and answer are saved in one insert, so they share created_at:
+ * the second key puts the question first (found 23 Dec: without it,
+ * Postgres sometimes returned the answer first).
+ */
 export async function listHistory(conversationId: string): Promise<ChatMsg[]> {
   const rows = await db()
     .select({ role: message.role, content: message.content })
     .from(message)
     .where(eq(message.conversationId, conversationId))
-    .orderBy(asc(message.createdAt));
+    .orderBy(
+      asc(message.createdAt),
+      sql`case when ${message.role} = 'user' then 0 else 1 end`,
+    );
   return rows;
 }
 
