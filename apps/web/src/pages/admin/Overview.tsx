@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { StatCard } from '@/components/layout/StatCard';
 import {
   Card,
   CardContent,
@@ -61,39 +62,39 @@ export default function OverviewPage() {
         <p className="text-sm text-destructive">{q.error.message}</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi
+        <StatCard
           label="Questions"
           value={d?.totalQuestions}
           hint={d ? `${d.perDay.length} active days` : undefined}
         />
-        <Kpi
+        <StatCard
           label="Not-found rate"
           value={d ? pct(notFound, d.totalQuestions) : undefined}
           hint="Lower is better, unless the data truly lacks it"
         />
-        <Kpi
+        <StatCard
           label="Response time p50 / p95"
           value={
             d ? `${fmtMs(d.latencyMs.p50)} / ${fmtMs(d.latencyMs.p95)}` : ''
           }
           hint="Half / 95% of answers were this fast"
         />
-        <Kpi
+        <StatCard
           label="Feedback"
           value={d ? `👍 ${d.feedback.up} · 👎 ${d.feedback.down}` : ''}
           hint="Thumbs on answers"
         />
-        <Kpi
+        <StatCard
           label="Live model"
           value={d ? (d.liveModel ?? 'Base model') : undefined}
           hint="What your users chat with"
         />
-        <Kpi
+        <StatCard
           label="Training jobs"
           value={d?.training.total}
           hint={d ? `${d.training.running} queued or running` : undefined}
         />
-        <Kpi
+        <StatCard
           label="Training cost"
           value={d ? `$${d.training.costUsd.toFixed(2)}` : undefined}
           hint="GPU time, all jobs"
@@ -164,30 +165,6 @@ export default function OverviewPage() {
 
 function fmtMs(ms: number) {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
-}
-
-function Kpi(props: {
-  label: string;
-  value: string | number | undefined;
-  hint?: string;
-}) {
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <CardDescription>{props.label}</CardDescription>
-        {props.value === undefined || props.value === '' ? (
-          <Skeleton className="h-7 w-24" />
-        ) : (
-          <CardTitle className="truncate text-2xl tabular-nums">
-            {props.value}
-          </CardTitle>
-        )}
-        {props.hint && (
-          <p className="text-xs text-muted-foreground">{props.hint}</p>
-        )}
-      </CardHeader>
-    </Card>
-  );
 }
 
 function Empty({ text }: { text: string }) {
