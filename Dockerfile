@@ -10,4 +10,7 @@ COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @esg/web build
+# vite preview writes its compiled config here; the app runs as `node`
+RUN mkdir -p apps/web/node_modules/.vite-temp \
+  && chown node:node apps/web/node_modules/.vite-temp
 USER node

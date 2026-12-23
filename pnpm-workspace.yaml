@@ -10,5 +10,7 @@ overrides:
 
 # pnpm blocks dependency install scripts by default; only these may run (esbuild
 # ships its binary this way).
+# @scarf/scarf (via swagger-ui-dist) only sends install telemetry: never run.
 allowBuilds:
   esbuild: true
+  '@scarf/scarf': false
