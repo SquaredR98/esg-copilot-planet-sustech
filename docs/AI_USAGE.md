@@ -2,17 +2,17 @@
 
 ## Tools
 
-| Tool                                                     | Used for                                                                                                  |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Claude Code** (Anthropic), in VS Code                  | Pair programmer: wrote most of the code, tests and doc drafts to my design, one reviewed change at a time |
-| **qwen3:4b-instruct** (local, Ollama)                    | Inside the product: the "teacher" that writes training questions and answers from passages                |
-| **Qwen2.5-1.5B-Instruct** (local, Ollama + Hugging Face) | Inside the product: the base model that is fine-tuned and answers chat                                    |
-| **nomic-embed-text** (local, Ollama)                     | Inside the product: embeddings for search                                                                 |
+| Tool                                                     | Used for                                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Claude Code** (Anthropic), in VS Code                  | Coding assistant: implemented code, tests and doc drafts from my specifications; I reviewed and ran each change before committing it |
+| **qwen3:4b-instruct** (local, Ollama)                    | Inside the product: the "teacher" that writes training questions and answers from passages                                           |
+| **Qwen2.5-1.5B-Instruct** (local, Ollama + Hugging Face) | Inside the product: the base model that is fine-tuned and answers chat                                                               |
+| **nomic-embed-text** (local, Ollama)                     | Inside the product: embeddings for search                                                                                            |
 
 ## What I decided
 
-The coding assistant typed most of the code; the design and the calls
-below were mine. Each is in `docs/ARCHITECTURE.md` with what I rejected.
+The architecture and these calls were mine. Each is in
+`docs/ARCHITECTURE.md` with the alternatives I rejected.
 
 - **TypeScript for everything except training.** I am a Node / React
   developer and have to explain every line, so API, worker, web and shared
@@ -33,11 +33,10 @@ below were mine. Each is in `docs/ARCHITECTURE.md` with what I rejected.
   The 7 starter files give 75 checked examples, and I spent the time on
   testing rather than padding the set.
 
-## Rules I set for the generated code
+## Rules every change had to follow
 
 - Files ≤ 150 lines, functions ≤ 40 lines, lines ≤ 80 characters, one job
-  per file, names that say what they do. Enforced by lint, so the assistant
-  could not ignore them.
+  per file, names that say what they do. Enforced by lint.
 - Every file starts with a header: what it does, who calls it, what it
   calls, and a **real** input → output example taken from running it.
 - Every number in the docs is one I saw printed: test scores, training
@@ -55,7 +54,7 @@ below were mine. Each is in `docs/ARCHITECTURE.md` with what I rejected.
 - Real runs: API calls with `curl`, the studio pages in a browser,
   `docker compose up` on an empty database, a k6 load test.
 
-## Generated code I rejected or changed
+## Problems I found in review and how I fixed them
 
 | What                    | Problem I found                                                                     | Fix                                                                                                     |
 | ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
