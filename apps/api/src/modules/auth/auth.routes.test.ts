@@ -24,7 +24,7 @@ describe('POST /api/auth/login', () => {
     expect(r.body.user).toMatchObject({
       email: 'admin@org01.test',
       customerId: 'org01',
-      customerName: 'Org One',
+      customerName: 'Northwind Components',
       role: 'admin',
     });
     expect(verifyToken(r.body.accessToken)?.customerId).toBe('org01');

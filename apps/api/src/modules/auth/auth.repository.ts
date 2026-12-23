@@ -8,7 +8,7 @@
  *   -> { user: { id: 'u_3a53d5f3a867', customerId: 'org01', role: 'admin',
  *                accessGroups: ['all_staff', 'finance'],
  *                passwordHash: 'scrypt$…' },
- *        customerName: 'Org One' }
+ *        customerName: 'Northwind Components' }
  *   findUserByEmail('nobody@x.test') -> undefined
  */
 import { eq } from 'drizzle-orm';

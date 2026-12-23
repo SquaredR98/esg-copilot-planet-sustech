@@ -8,7 +8,8 @@
  *     fires SESSION_EXPIRED and this signs out with a toast.
  *
  * Example user (real, org01 admin):
- *   { email: 'admin@org01.test', role: 'admin', customerName: 'Org One',
+ *   { email: 'admin@org01.test', role: 'admin',
+ *     customerName: 'Northwind Components',
  *     accessGroups: ['all_staff', 'finance'], customerId: … }
  */
 import {

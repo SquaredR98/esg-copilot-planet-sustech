@@ -4,7 +4,7 @@
  *   every controller (reads it with principalOf).
  * Calls: nothing.
  *
- * Example (admin of Org One):
+ * Example (admin of Northwind Components):
  *   { userId: 'u_3a53d5f3a867', customerId: 'org01', role: 'admin',
  *     accessGroups: ['all_staff', 'finance'] }
  *

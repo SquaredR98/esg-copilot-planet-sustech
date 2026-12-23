@@ -28,7 +28,7 @@ export async function seedTestDb(db: Db) {
 async function seedPeople(db: Db) {
   await db.insert(s.customer).values([
     { id: 'shared', name: 'Shared ESG corpus' },
-    { id: 'org01', name: 'Org One' },
+    { id: 'org01', name: 'Northwind Components' },
     { id: 'org02', name: 'Org Two' },
   ]);
   const passwordHash = await hashPassword(f.PASSWORD);

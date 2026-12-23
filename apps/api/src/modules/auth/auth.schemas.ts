@@ -6,7 +6,7 @@
  * Example reply:    { "accessToken": "eyJhbGciOiJIUzI1NiIs…",
  *                     "user": { "email": "admin@org01.test", "role": "admin",
  *                               "customerId": "org01",
- *                               "customerName": "Org One",
+ *                               "customerName": "Northwind Components",
  *                               "accessGroups": ["all_staff", "finance"] } }
  */
 import { z } from 'zod';

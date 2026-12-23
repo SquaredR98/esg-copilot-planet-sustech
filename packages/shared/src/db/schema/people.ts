@@ -3,9 +3,10 @@
  *   every other table carries its customer_id, and every query filters on it.
  *
  * Real rows (23 Dec): customers 'shared' (the public ESG library), 'org01'
- *   (Org One), 'org02' (Org Two); users admin@org01.test (admin; groups
- *   all_staff + finance), analyst@org01.test (analyst; all_staff),
- *   admin@org02.test. accessGroups decide which files a user can search.
+ *   (Northwind Components), 'org02' (Org Two); users admin@org01.test
+ *   (admin; groups all_staff + finance), analyst@org01.test (analyst;
+ *   all_staff), admin@org02.test. accessGroups decide which files a user
+ *   can search.
  */
 import { doublePrecision, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
 import { createdAt, id } from './columns.js';

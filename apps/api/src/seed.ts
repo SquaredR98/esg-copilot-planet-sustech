@@ -14,7 +14,7 @@ await db()
   .insert(customer)
   .values([
     { id: e.SHARED_CUSTOMER_ID, name: 'Shared ESG corpus' },
-    { id: 'org01', name: 'Org One' },
+    { id: 'org01', name: 'Northwind Components' },
     { id: 'org02', name: 'Org Two' },
   ])
   .onConflictDoNothing();

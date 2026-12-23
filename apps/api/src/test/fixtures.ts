@@ -4,7 +4,7 @@
  * Inserted by: test/seed-test-db.ts, before every run, into an empty
  *   database, so every run starts from exactly this.
  *
- *   org01 (Org One): admin + analyst, one dataset with version 1:
+ *   org01 (Northwind Components): admin + analyst, one dataset with version 1:
  *     one file (energy-note.md, one passage) and 26 examples:
  *     22 qa (EXAMPLE_APPROVED is one; 2 are in the test split),
  *     2 not_found, 2 refuse  -> 24 usable for training

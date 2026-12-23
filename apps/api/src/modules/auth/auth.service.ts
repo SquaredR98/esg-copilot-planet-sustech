@@ -8,7 +8,8 @@
  *   login({ email: 'Admin@Org01.test', password: '…', ip: '127.0.0.1',
  *           requestId: 'req_21c617b5' })
  *   -> { accessToken: 'eyJ…', user: { email: 'admin@org01.test',
- *        role: 'admin', customerId: 'org01', customerName: 'Org One', … } }
+ *        role: 'admin', customerId: 'org01',
+ *        customerName: 'Northwind Components', … } }
  *      + activity log row { action: 'login', userId: 'u_3a53…' }
  * Example (wrong password OR unknown email):
  *   -> throws HttpError(401, 'Invalid email or password')

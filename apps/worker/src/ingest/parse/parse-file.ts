@@ -4,7 +4,7 @@
  * Calls: parse/pdf.ts, parse/docx.ts, parse/table.ts.
  *
  * Example: parseFile('/…/uploads/org01/c2ed….md')
- *   -> { units: [{ text: '# Org One energy note …', page: 1 }],
+ *   -> { units: [{ text: '# Northwind Components energy note …', page: 1 }],
  *        pageCount: 1, warnings: [] }
  * File content is only ever READ as data, never executed or evaluated.
  */
