@@ -1,110 +1,176 @@
 # ESG Knowledge Copilot
 
-A domain model fine-tuned on ESG documents (LoRA add-on on a small open model), a self-service
-training studio, and a chat assistant whose every answer cites a verified source.
+An ESG domain model (a LoRA add-on trained on a small open model), a
+self-service training studio, and a chat assistant whose answers cite a
+checked source, or say "I could not find this in the trained data".
 
-> **Status:** scaffold. See "What is done / mocked / missing" — kept honest and up to date.
+**Result:** the published version `org01-esg-v3` answers **90.2 %** of 61
+test questions correctly vs **82.0 %** for the untrained base model, with
+**0 leaks** of personal or other customers' data (docs/TRAINING.md).
 
-## How it fits together
+| Doc                                              | What                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)     | diagram, decisions and rejected alternatives, data model, API sample |
+| [docs/TRAINING.md](docs/TRAINING.md)             | base model, data, settings, time, GPU, cost, before / after scores   |
+| [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md) | every file used, with sha256                                         |
+| [docs/SECURITY.md](docs/SECURITY.md)             | OWASP LLM Top 10 + API Top 10 check                                  |
+| [docs/SCALING.md](docs/SCALING.md)               | load test results, path to 1,000 customers                           |
+| [docs/AI_USAGE.md](docs/AI_USAGE.md)             | AI tools used and what was reviewed                                  |
+| API docs                                         | `http://localhost:8000/docs` (OpenAPI 3.1, `/docs/openapi.json`)     |
 
-```
-Upload ─▶ worker: parse ─▶ mask PII ─▶ chunk (file + page/row kept) ─▶ embed (Ollama) ─▶ pgvector
-                                         │
-                                         ├─▶ generate Q&A pairs ─▶ review in studio ─▶ training_job ─▶ GPU trainer (LoRA)
-                                         │                                                    └─▶ Ollama model version ─▶ eval ─▶ quality gate ─▶ publish
-Chat ─▶ search (customer + access-group filter in SQL) ─▶ model (shared base + customer add-on)
-     ─▶ quote verification ─▶ calc helpers for numbers ─▶ answer + sources
-```
+## What is in the repo
 
-| Path              | Language   | What                                                                                                                           |
-| ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/shared` | TypeScript | DB schema (Drizzle), Zod API schemas, prompt, PII masking, quote verification, emission calcs, Ollama client, training presets |
-| `apps/api`        | TypeScript | Express API (modules: auth, data, examples, training, models, chat, admin); OpenAPI at `/docs`                                 |
-| `apps/worker`     | TypeScript | pg-boss jobs: ingest (PDF/DOCX/XLSX/CSV parsing), example generation, evaluation                                               |
-| `apps/web`        | React      | Vite + shadcn/ui: chat, training studio, admin                                                                                 |
-| `training/`       | Python     | LoRA training (`train_lora.py`), GPU trainer loop (`trainer/`), Ollama registration (`publish_to_ollama.py`)                   |
-| `loadtest/`       | k6 (JS)    | Load test                                                                                                                      |
+| Path                        | Language   | What                                                                                                                      |
+| --------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`                  | TypeScript | Express API, one folder per module: auth, data, examples, training, models, evaluation, chat, admin                       |
+| `apps/worker`               | TypeScript | pg-boss jobs: read files (PDF, DOCX, XLSX, CSV, MD), mask personal data, passages, embeddings; generate training examples |
+| `apps/web`                  | React      | Vite + shadcn/ui: chat, studio (Data, Examples, Training, Models), admin (Overview, Activity log)                         |
+| `packages/shared`           | TypeScript | DB schema (Drizzle), prompts, PII masking, answer checks, number rules, emission calculations, Ollama client, presets     |
+| `training/`                 | Python     | QLoRA training (`train_lora.py`), GPU job loop (`trainer/`), export to Ollama (`publish_to_ollama.py`)                    |
+| `data/test_questions.jsonl` |            | the 61-question test set                                                                                                  |
+| `data/samples/`             |            | the factor CSV and the org02 test document                                                                                |
+| `loadtest/chat.k6.js`       | k6         | load test                                                                                                                 |
 
-**Why Python for training only:** LoRA training needs PyTorch + Hugging Face PEFT/TRL; there is no
-production-grade equivalent in Node. Everything else is TypeScript. The two sides share no code —
-their contract is the `training_job` table and `packages/shared/src/presets.json`.
+## Setup
 
-## Deployment (two machines)
-
-| App machine (no GPU)                  | GPU machine (RTX 3060 Ti, 8 GB)                                   |
-| ------------------------------------- | ----------------------------------------------------------------- |
-| Postgres + pgvector, API, worker, web | Ollama (base model, customer add-ons, embeddings), Python trainer |
-
-Base model: **Qwen2.5-1.5B-Instruct** (Ollama `qwen2.5:1.5b-instruct`, trained in 4-bit QLoRA).
-Every customer version is an Ollama model `FROM` the same base + its own `ADAPTER`, so the base
-weights are stored once. Ollama and training take turns on the 8 GB GPU. In production Ollama is
-replaced by vLLM multi-LoRA serving (docs/SCALING.md).
-
-## Run
-
-**GPU machine**
+Needs: Docker, Node 22 + pnpm 10, an NVIDIA GPU with 8 GB+ (for training),
+[Ollama](https://ollama.com), Python 3.13 + `uv` (for training).
 
 ```bash
-# Ollama must listen on the LAN — firewall port 11434 to the app machine only (Ollama has no auth)
-setx OLLAMA_HOST 0.0.0.0              # then restart Ollama
-ollama pull qwen2.5:1.5b-instruct
-ollama pull qwen2.5:7b-instruct       # Q&A pair generation
-ollama pull nomic-embed-text          # embeddings
-
-# Trainer (also needs a llama.cpp checkout for GGUF conversion: LLAMA_CPP_DIR)
-pip install torch --index-url https://download.pytorch.org/whl/cu124
-pip install -r training/requirements.txt
-set DATABASE_URL=postgres://esg:esg@<app-machine-ip>:5432/esg
-python -m training.trainer
+cp .env.example .env          # then set JWT_SECRET (16+ chars) and DEMO_PASSWORD
+ollama pull qwen2.5:1.5b-instruct    # base model (chat)
+ollama pull qwen3:4b-instruct        # teacher (writes training examples)
+ollama pull nomic-embed-text         # embeddings
 ```
 
-**App machine**
+### Run everything (Docker)
 
 ```bash
-cp .env.example .env        # set JWT_SECRET, DEMO_PASSWORD (12+ chars), OLLAMA_URL
 docker compose up --build
-# Web http://localhost:5173    API docs http://localhost:8000/docs
+# Web  http://localhost:5173     API docs  http://localhost:8000/docs
 ```
 
-Local development without Docker (Postgres still via `docker compose up db`):
+Postgres, API, worker and web run in Docker; Ollama runs on the host
+(containers reach it at `host.docker.internal:11434`). The first start
+creates the tables and the 3 demo users.
+
+### Run for development
 
 ```bash
 pnpm install
+docker compose up -d db
 pnpm db:push && pnpm seed
-pnpm dev:api    # :8000
+pnpm dev:api        # :8000
 pnpm dev:worker
-pnpm dev:web    # :5173
+pnpm dev:web        # :5173
 ```
 
-Load the public ESG documents into the shared library:
+### GPU trainer (needed only to train)
 
 ```bash
-pnpm --filter @esg/worker download-docs   # some files must be downloaded manually; it lists them
-pnpm --filter @esg/worker load-shared
+uv venv training/.venv && uv pip install -p training/.venv -r training/requirements.txt
+git clone https://github.com/ggml-org/llama.cpp tools/llama.cpp   # GGUF export
+export $(grep -E '^(DATABASE_URL|OLLAMA_URL|BASE_MODEL|BASE_MODEL_HF)=' .env | xargs)
+training/.venv/bin/python -m training.trainer      # waits for jobs from the studio
 ```
 
-Tests / checks: `pnpm check` (format, 80-column limit, lint, types, tests) ·
-`pnpm format` to fix formatting · `k6 run loadtest/chat.k6.js`
+### Load the documents
+
+```bash
+pnpm --filter @esg/worker download-docs   # public ESG documents into data/public
+pnpm --filter @esg/worker load-shared     # into the shared library
+```
+
+Then sign in as `admin@org01.test` (password: your `DEMO_PASSWORD`) and
+upload the starter files on the Data page. Demo users:
+
+| User               | Role    | Sees                                              |
+| ------------------ | ------- | ------------------------------------------------- |
+| admin@org01.test   | admin   | Northwind Components: all staff + Finance         |
+| analyst@org01.test | analyst | Northwind Components: all staff (no Finance memo) |
+| admin@org02.test   | admin   | Org Two (Kestrel test data) only                  |
+
+## Test
+
+```bash
+pnpm check     # format, 80-column limit, lint, types, 186 unit + API tests
+```
+
+- **Model test set:** Studio → Models → **Run tests** (or
+  `POST /api/models/:id/test-runs`); new versions are tested automatically.
+- **Load test:** `docker run --rm -e DEMO_PASSWORD -e API_URL=http://host.docker.internal:8000 -v "$PWD/loadtest:/s:ro" grafana/k6 run /s/chat.k6.js`
 
 ## Environment variables
 
-See [.env.example](.env.example).
+| Name                           | Example                                                | What                                           |
+| ------------------------------ | ------------------------------------------------------ | ---------------------------------------------- |
+| `DATABASE_URL`                 | `postgres://esg:esg@localhost:5434/esg`                | Postgres with pgvector                         |
+| `JWT_SECRET`                   | 16+ random chars                                       | signs login tokens (1 hour)                    |
+| `DEMO_PASSWORD`                | your choice                                            | password of the 3 demo users (stored hashed)   |
+| `API_HOST` / `API_PORT`        | `127.0.0.1` / `8000`                                   | where the API listens                          |
+| `UPLOAD_DIR`                   | `data/uploads`                                         | uploaded files, one folder per customer        |
+| `MAX_UPLOAD_MB`                | `50`                                                   | largest upload                                 |
+| `RATE_LIMIT_PER_MINUTE`        | `60`                                                   | requests per signed-in session                 |
+| `MAX_QUESTION_CHARS`           | `2000`                                                 | longest chat question                          |
+| `OLLAMA_URL`                   | `http://localhost:11434`                               | Ollama                                         |
+| `BASE_MODEL` / `BASE_MODEL_HF` | `qwen2.5:1.5b-instruct` / `Qwen/Qwen2.5-1.5B-Instruct` | the same base model in Ollama and Hugging Face |
+| `GEN_MODEL`                    | `qwen3:4b-instruct`                                    | teacher for training examples                  |
+| `EMBED_MODEL` / `EMBED_DIM`    | `nomic-embed-text` / `768`                             | embeddings                                     |
 
-## What is done / mocked / missing
+## What is done, mocked, missing
 
-- [x] Data model, JWT login (email + scrypt-hashed password) with roles + access groups, tenant-filtered search
-- [x] Upload: type allow-list, magic-byte and size checks, sha256 dedupe, audit log
-- [x] Ingest: PDF (per page), DOCX (saved page markers), XLSX/CSV (sheet + row); header/footer removal; PII masking
-- [x] Emission calc helpers, PII masking, quote verification — unit tested
-- [x] Chat pipeline (retrieve → answer → verify), quality-gated publish, job queue with retries + dead-letter
-- [x] LoRA training script, GPU trainer loop, Ollama registration
-- [ ] Q&A generation, evaluation, streaming, follow-up rewriting, calc intent in chat
-- [ ] Studio: review examples, start training with estimate, data summary; admin dashboard
-- [ ] Docs: ARCHITECTURE, SCALING, SECURITY, TRAINING, KNOWLEDGE_BASE, AI_USAGE
+**Done**
 
-## Known limitations
+- Upload with type / magic-byte / size checks, sha256 duplicates, dataset
+  versions; reading PDF, Word, Excel, CSV, Markdown with page / sheet / row;
+  personal data masked; hybrid search filtered by customer and access group.
+- Training examples generated by a local teacher model, checked, reviewable
+  and editable, split into train / test.
+- Training: Quick / Standard presets, estimate and GPU-hour quota, job
+  queue, progress, logs, loss chart, cancel; every job records base model,
+  dataset version, settings, code version, GPU, time and cost.
+- Testing: 61-question test set run automatically on new versions; scores
+  side by side with example answers; quality gate with admin override and
+  reason; publish logged.
+- Chat: answers checked sentence by sentence, real quotes with links that
+  open the file at the page / row; numbers, factors and calculations by
+  code; follow-ups; clarifying questions; off-topic and injection refusals.
+- Admin: usage overview, activity log. Security and load tests.
 
-- Demo identity source: email + password, demo users seeded from `DEMO_PASSWORD` in `.env` (production: OIDC,
-  same JWT handling). Ollama has no auth — keep it on the local machine / firewall.
-- `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only schema tool, never runs in the app).
-  `exceljs`'s `unzipper`/`uuid` are forced to patched versions via `overrides`.
+**Mocked / simplified**
+
+- Login is email + password for 3 demo users (production: SSO / OIDC).
+- GPU cost is electricity for a home PC (0.02 USD/h), not a cloud price.
+- Thumbs up / down in chat only show a thank-you: nothing is saved yet
+  (the chat reply has no message id; `POST /api/messages/:id/feedback`
+  exists and is tested).
+- Each model version is a merged 1.6 GB copy in Ollama, not an add-on on a
+  shared base (Ollama no longer loads LoRA add-ons).
+
+**Missing**
+
+- Answers are not streamed word by word (the whole checked answer is sent).
+- Rolling back is "publish an older version"; no separate retire button.
+- Feedback is not saved from the chat screen, so it cannot become training
+  examples yet.
+- Failed training jobs do not resume from their checkpoint automatically
+  (the script supports `--resume`).
+- Uploading your own Q&A pairs: `.jsonl` passes the upload check but no
+  reader exists, so its processing fails.
+
+## Known limitations and what I would change before production
+
+- **Small training set:** 75 examples from 7 files, not the suggested
+  2,000–10,000; no continued training on the raw ESG text. Scores of v2,
+  v3 and v4 are within 2 points of each other: too close to call.
+- **Much of the quality comes from the pipeline** (code for numbers, answer
+  checks, guards), not the model; the base model already scores 82 %.
+- **Topic check is a word list:** a real ESG question with none of its words
+  would be refused.
+- **Search ranking:** some answers come from the wrong library passage
+  (e.g. GRI 305-1); test questions D04, Q03, Q05, Q06 still fail.
+- **Serving:** one GPU answers one question at a time; p95 5 s at 10 users
+  (SCALING.md). Production: vLLM multi-LoRA, streaming.
+- **Security gaps:** no virus scan, Ollama has no auth (keep it local),
+  rate limit per session not per customer (SECURITY.md).
+- `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only).
