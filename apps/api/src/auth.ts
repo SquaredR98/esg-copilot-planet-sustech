@@ -1,7 +1,7 @@
 /**
- * Mock login that issues real signed JWTs. In production, replace dev-login
- * with an OIDC provider (Auth0 / Keycloak / Entra ID) — the verification below
- * stays the same.
+ * Login issues real signed JWTs (1 hour). The demo checks an email + password
+ * (routes/auth.ts); in production an OIDC provider (Auth0 / Keycloak / Entra
+ * ID) issues the token instead — the verification below stays the same.
  *
  * Identity (customerId, role, accessGroups) ALWAYS comes from the verified
  * token, never from request bodies or query params.

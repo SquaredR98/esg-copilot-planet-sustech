@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./db": "./src/db/index.ts",
+    "./password": "./src/password.ts",
     "./presets.json": "./src/presets.json",
     "./schemas": "./src/schemas.ts"
   },

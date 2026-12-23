@@ -4,8 +4,10 @@
  *   org01: admin@org01.test (admin; all_staff + finance), analyst@org01.test
  *   (analyst; all_staff) org02: admin@org02.test (admin; all_staff)
  */
+import { eq } from 'drizzle-orm';
 import { env } from '@esg/shared';
 import { appUser, customer, db, modelVersion } from '@esg/shared/db';
+import { hashPassword } from '@esg/shared/password';
 
 const e = env();
 await db()
@@ -40,6 +42,22 @@ await db()
     },
   ])
   .onConflictDoNothing();
+
+// Demo passwords: from .env only, stored as scrypt hashes (one salt each)
+const DEMO_EMAILS = [
+  'admin@org01.test',
+  'analyst@org01.test',
+  'admin@org02.test',
+];
+if (e.DEMO_PASSWORD) {
+  for (const email of DEMO_EMAILS)
+    await db()
+      .update(appUser)
+      .set({ passwordHash: await hashPassword(e.DEMO_PASSWORD) })
+      .where(eq(appUser.email, email));
+} else {
+  console.warn('DEMO_PASSWORD not set: demo users have no password');
+}
 
 await db()
   .insert(modelVersion)

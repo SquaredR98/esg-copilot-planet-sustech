@@ -9,7 +9,7 @@ export interface User {
 
 interface AuthCtx {
   user: User | null;
-  login: (email: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -22,10 +22,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return raw && getToken() ? (JSON.parse(raw) as User) : null;
   });
 
-  const login = async (email: string) => {
+  const login = async (email: string, password: string) => {
     const r = await api<{ accessToken: string; user: User }>(
-      '/api/auth/dev-login',
-      { method: 'POST', json: { email } },
+      '/api/auth/login',
+      { method: 'POST', json: { email, password } },
     );
     setToken(r.accessToken);
     localStorage.setItem(USER_KEY, JSON.stringify(r.user));

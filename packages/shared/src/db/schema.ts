@@ -47,6 +47,9 @@ export const appUser = pgTable('app_user', {
     .$type<string[]>()
     .default(['all_staff'])
     .notNull(),
+  // scrypt hash (packages/shared/src/password.ts); null = can't log in with a
+  // password (e.g. a future OIDC-only user)
+  passwordHash: text('password_hash'),
   createdAt: createdAt(),
 });
 

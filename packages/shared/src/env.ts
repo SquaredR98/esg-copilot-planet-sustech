@@ -7,7 +7,8 @@ import { z } from 'zod';
 const Env = z.object({
   DATABASE_URL: z.string().default('postgres://esg:esg@localhost:5434/esg'),
   JWT_SECRET: z.string().min(16),
-  ENABLE_DEV_LOGIN: z.string().optional(),
+  // demo users' password, used only by the seed script (never in git)
+  DEMO_PASSWORD: z.string().min(12).optional(),
   // 127.0.0.1 = only this machine; Docker sets 0.0.0.0 inside the container
   API_HOST: z.string().default('127.0.0.1'),
   API_PORT: z.coerce.number().default(8000),
