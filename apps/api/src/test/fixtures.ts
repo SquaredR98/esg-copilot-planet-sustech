@@ -53,3 +53,8 @@ export const EXAMPLE_COUNTS = { qa: 22, not_found: 2, refuse: 2 };
 export const QA_IN_TEST_SPLIT = 2;
 export const TOTAL_EXAMPLES = 26;
 export const TRAINABLE_EXAMPLES = TOTAL_EXAMPLES - QA_IN_TEST_SPLIT; // 24
+
+// Finance-only (access group 'finance'), see seed-finance.ts.
+export const FINANCE_FILE = 'f_t_org01_finance';
+export const FINANCE_PASSAGE = 'p_t_org01_finance';
+export const FINANCE_TEXT = 'The FY2026-27 carbon budget is 9,100 tCO2e.';

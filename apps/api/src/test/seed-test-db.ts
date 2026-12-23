@@ -11,6 +11,7 @@ import * as s from '@esg/shared/db';
 import { hashPassword } from '@esg/shared/password';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as f from './fixtures.js';
+import { seedFinance } from './seed-finance.js';
 import { TEST_UPLOAD_DIR } from './test-env.js';
 
 type Db = PostgresJsDatabase<typeof s.schema>;
@@ -20,6 +21,7 @@ const EMBEDDING = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
 export async function seedTestDb(db: Db) {
   await seedPeople(db);
   const hit = await seedOrg01Data(db);
+  await seedFinance(db);
   await seedExamples(db, hit);
   await seedLibraryAndModel(db);
   await seedActivity(db);
