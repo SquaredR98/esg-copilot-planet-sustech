@@ -41,6 +41,8 @@ function tagOf(path: string) {
   return path.split('/')[2] ?? 'other';
 }
 
+const EXAMPLES = '/api/versions/:versionId/examples';
+
 export const ENDPOINTS: Endpoint[] = [
   e('post', '/api/auth/login', 'anyone', 'Sign in; returns a 1-hour token', {
     body: LoginBody,
@@ -73,23 +75,26 @@ export const ENDPOINTS: Endpoint[] = [
   e('get', '/api/library', 'signed-in', 'Shared ESG library files'),
   e(
     'post',
-    '/api/versions/:versionId/examples/generate',
+    `${EXAMPLES}/generate`,
     'admin',
     'Generate training examples (background job)',
     { body: ex.GenerateExamplesRequest },
   ),
+  e('get', EXAMPLES, 'admin', 'Examples (20 a page), counts, progress', {
+    query: ex.ListQuery,
+  }),
   e(
-    'get',
-    '/api/versions/:versionId/examples',
+    'post',
+    `${EXAMPLES}/approve-all`,
     'admin',
-    'Examples (20 a page), counts, progress',
-    { query: ex.ListQuery },
+    'Approve every example waiting for review',
   ),
   e(
     'post',
-    '/api/versions/:versionId/examples/approve-all',
+    `${EXAMPLES}/upload`,
     'admin',
-    'Approve every example waiting for review',
+    'Upload own Q&A pairs (.jsonl or .csv, Appendix C.2)',
+    { upload: true },
   ),
   e(
     'patch',

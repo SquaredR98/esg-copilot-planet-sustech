@@ -14,7 +14,7 @@ export const ACCESS_GROUP_LABEL: Record<string, string> = {
 };
 
 /** Same list the API accepts (apps/api/src/modules/data/file-type.ts). */
-export const ACCEPTED_FILE_TYPES = '.pdf,.docx,.xlsx,.csv,.md,.txt,.jsonl';
+export const ACCEPTED_FILE_TYPES = '.pdf,.docx,.xlsx,.csv,.md,.txt';
 
 export function describeMasked(masked: Record<string, number> | undefined) {
   const entries = Object.entries(masked ?? {});

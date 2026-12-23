@@ -17,10 +17,9 @@
  *   5 of them long -> 65 pool entries before the library.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { env } from '@esg/shared';
+import { env, TRAINABLE_GROUPS } from '@esg/shared';
 import { db, passage, sourceFile } from '@esg/shared/db';
 
-export const TRAINABLE_GROUPS = ['all_staff', 'public'];
 const MIN_PASSAGE_CHARS = 200;
 const MIN_ROW_CHARS = 80;
 const LONG_PASSAGE_CHARS = 600;

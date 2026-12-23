@@ -23,8 +23,9 @@ export const ALLOWED_EXTENSIONS = [
   '.csv',
   '.md',
   '.txt',
-  '.jsonl',
 ];
+// Question/answer pairs (.jsonl / .csv) are uploaded on the Examples page:
+// examples/upload-pairs.service.ts.
 
 const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 const MAGIC_BYTES: Record<string, Buffer> = {

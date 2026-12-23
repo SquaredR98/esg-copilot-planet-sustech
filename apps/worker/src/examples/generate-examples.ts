@@ -9,12 +9,13 @@
  *        'answer also in another file': 1 } }
  */
 import { eq } from 'drizzle-orm';
+import { TRAINABLE_GROUPS } from '@esg/shared';
 import { datasetVersion, db } from '@esg/shared/db';
 import type { GenContext } from './context.js';
 import { makeNotFound } from './make-not-found.js';
 import { makeQa } from './make-qa.js';
 import { makeRefuse } from './make-refuse.js';
-import { passagePool, TRAINABLE_GROUPS } from './passage-pool.js';
+import { passagePool } from './passage-pool.js';
 import { startProgress } from './progress.js';
 import { clearOldGenerated, saveExamples } from './save-examples.js';
 

@@ -22,6 +22,7 @@ export type Example = {
   page: number | null;
   sourceNo: number | null; // which numbered source the answer cites
   kind: Kind;
+  origin: 'generated' | 'uploaded' | 'feedback';
   status: Status;
   split: 'train' | 'test';
   fileName: string | null;
@@ -64,4 +65,10 @@ export type ExampleChange = {
   status?: Status;
   question?: string;
   answer?: string;
+};
+
+/** Reply to an upload of Q&A pairs: rows are numbered from 1. */
+export type UploadPairsResult = {
+  added: number;
+  rejected: { row: number; reason: string }[];
 };

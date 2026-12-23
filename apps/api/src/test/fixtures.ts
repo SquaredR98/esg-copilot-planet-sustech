@@ -58,3 +58,6 @@ export const TRAINABLE_EXAMPLES = TOTAL_EXAMPLES - QA_IN_TEST_SPLIT; // 24
 export const FINANCE_FILE = 'f_t_org01_finance';
 export const FINANCE_PASSAGE = 'p_t_org01_finance';
 export const FINANCE_TEXT = 'The FY2026-27 carbon budget is 9,100 tCO2e.';
+
+// A version only the pair-upload tests write to (see seed-pairs.ts).
+export const PAIRS_VERSION = 'dsv_t_org01_pairs';

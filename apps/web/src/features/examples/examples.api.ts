@@ -7,6 +7,8 @@
  *   fetchExamples('dsv_dd2b…', { tab: 'all', kind: 'qa', page: 1 })
  *     -> GET …/examples?page=1&kind=qa -> 9 rows (29 qa, 20 a page)
  *   approveAll('dsv_dd2b…') -> { approved: 39 }
+ *   uploadPairs('dsv_0f53…', pairs.jsonl) -> { added: 2, rejected:
+ *     [{ row: 3, reason: 'quote not found on that page' }] }
  *   updateExample({ id: 'ex_b65cdd60087f', status: 'approved' })
  *     -> { ok: true }
  */
@@ -15,6 +17,7 @@ import type {
   ExampleChange,
   ExampleFilter,
   ExamplesResponse,
+  UploadPairsResult,
 } from './examples.types';
 
 export function fetchExamples(versionId: string, f: ExampleFilter) {
@@ -41,3 +44,12 @@ export const approveAll = (versionId: string) =>
   api<{ approved: number }>(`/api/versions/${versionId}/examples/approve-all`, {
     method: 'POST',
   });
+
+export function uploadPairs(versionId: string, file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return api<UploadPairsResult>(`/api/versions/${versionId}/examples/upload`, {
+    method: 'POST',
+    body: form,
+  });
+}

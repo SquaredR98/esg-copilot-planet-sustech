@@ -4,8 +4,9 @@
  * Uses: useDataset (data feature: the current version), hooks/use-examples
  *   (list + filter + polling), the components in components/.
  *
- * Top to bottom: generate card -> 5 number cards -> filters -> example
- * cards -> pager. Stats and list appear once a version has examples.
+ * Top to bottom: generate card -> upload pairs card -> 5 number cards
+ * -> filters -> example cards -> pager. Stats and list appear once a
+ * version has examples.
  * Where things happen: every API call in examples.api.ts; buttons in
  * components/ExampleActions.tsx; counting in example-counts.ts.
  */
@@ -15,6 +16,7 @@ import { useDataset } from '@/features/data';
 import { ExampleListCard } from './components/ExampleListCard';
 import { ExampleStats } from './components/ExampleStats';
 import { GenerateCard } from './components/GenerateCard';
+import { UploadPairsCard } from './components/UploadPairsCard';
 import { useExamples } from './hooks/use-examples';
 
 export default function ExamplesPage() {
@@ -29,7 +31,8 @@ export default function ExamplesPage() {
       <PageHeader
         title="Examples"
         description={
-          'Questions and answers generated from your documents, each with ' +
+          'Questions and answers generated from your documents (or ' +
+          'uploaded by you), each with ' +
           'its source and exact quote. Review them before training: the ' +
           'model learns exactly what is approved here.'
         }
@@ -47,6 +50,12 @@ export default function ExamplesPage() {
           versionNo={version.version}
           isReady={version.status === 'ready'}
           generation={d?.generation ?? null}
+        />
+      )}
+      {version && (
+        <UploadPairsCard
+          versionId={version.id}
+          isReady={version.status === 'ready'}
         />
       )}
       {hasExamples && version && (

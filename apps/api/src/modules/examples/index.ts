@@ -8,7 +8,10 @@
  *   generate.service.ts       start generation (409 if busy / not ready)
  *   review.service.ts         list a page + counts, approve all
  *   edit-example.service.ts   edit one; rebuilds prompt + target
- *   examples.repository.ts    the SQL
+ *   upload-pairs.service.ts   upload own Q&A pairs (.jsonl / .csv)
+ *     read-pairs.ts, parse-csv.ts   file -> pairs
+ *     check-pair.ts           quote on the page? numbers? duplicate?
+ *   examples.repository.ts, uploads.repository.ts   the SQL
  *   examples.schemas.ts       request shapes
  *
  * How an example is made (the worker, apps/worker/src/examples/index.ts):

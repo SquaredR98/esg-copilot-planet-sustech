@@ -65,6 +65,7 @@ const UPLOAD_BODY = {
         type: 'object',
         properties: {
           file: { type: 'string', format: 'binary' },
+          // data files only (pairs files ignore it)
           accessGroup: { type: 'string', example: 'all_staff' },
         },
         required: ['file'],

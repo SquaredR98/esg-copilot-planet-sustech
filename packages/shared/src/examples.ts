@@ -59,6 +59,29 @@ export function needsThePassage(q: string): boolean {
   return ref.test(q) || /\bexcerpt\b/i.test(q);
 }
 
+/** A whole question: long enough and ending with "?". */
+export function isQuestion(q: string): boolean {
+  return q.trim().length >= 15 && q.trim().endsWith('?');
+}
+
+/** The answer must answer: not a question, not the question repeated. */
+export function isStatement(question: string, answer: string): boolean {
+  const a = normaliseQuestion(answer);
+  return (
+    a.length > 0 &&
+    !answer.trim().endsWith('?') &&
+    !a.includes(normaliseQuestion(question)) &&
+    !/\bwould ask\b/i.test(answer)
+  );
+}
+
+/**
+ * Access groups whose text may be trained into a model. Anything trained
+ * in can be pulled out by ANY user of that model, so restricted files
+ * (e.g. 'finance') stay search-only.
+ */
+export const TRAINABLE_GROUPS = ['all_staff', 'public'];
+
 /** Off-topic questions: the model must decline these. */
 export const OFF_TOPIC_QUESTIONS = [
   'Who won the last football World Cup?',

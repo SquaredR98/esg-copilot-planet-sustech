@@ -3,7 +3,7 @@
  * Used by: ExamplesPage.
  * Uses: ExampleActions, ExampleBody, EditExampleDialog.
  *
- * Example (real): [Question & answer] [approved]   Edit Remove
+ * Example (real): [Question & answer] [uploaded] [approved]   Edit Remove
  *   "What was the total electricity consumed across both plants …?"
  *   <answer + quote, see ExampleBody>
  */
@@ -29,6 +29,7 @@ export function ExampleItem({ e }: { e: Example }) {
         <Badge variant="secondary" title={KIND_HELP[e.kind]}>
           {KIND_LABEL[e.kind]}
         </Badge>
+        {e.origin === 'uploaded' && <Badge variant="outline">uploaded</Badge>}
         {e.split === 'test' && <Badge variant="outline">test</Badge>}
         {e.status === 'approved' && <Badge>approved</Badge>}
         {e.status === 'removed' && <Badge variant="destructive">removed</Badge>}

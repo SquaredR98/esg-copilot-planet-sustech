@@ -7,6 +7,8 @@
  *           admin -> validateBody(GenerateExamplesRequest) -> generate
  *   GET   /api/versions/:versionId/examples   admin -> list
  *   POST  /api/versions/:versionId/examples/approve-all  admin -> approve
+ *   POST  /api/versions/:versionId/examples/upload
+ *           admin -> uploadOneFile (multer) -> upload
  *   PATCH /api/examples/:id   admin -> validateBody(ExamplePatch) -> edit
  *
  * `admin` = authenticate (else 401) then requireAdmin (else 403).
@@ -15,6 +17,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requireAdmin } from '../../middleware/require-admin.js';
 import { validateBody } from '../../middleware/validate-body.js';
+import { uploadOneFile } from '../data/index.js';
 import * as c from './examples.controller.js';
 import { ExamplePatch, GenerateExamplesRequest } from './examples.schemas.js';
 
@@ -31,6 +34,7 @@ export function examplesRouter(): Router {
   );
   r.get(ofVersion, admin, c.list);
   r.post(`${ofVersion}/approve-all`, admin, c.approve);
+  r.post(`${ofVersion}/upload`, admin, uploadOneFile(), c.upload);
   r.patch('/examples/:id', admin, validateBody(ExamplePatch), c.edit);
   return r;
 }

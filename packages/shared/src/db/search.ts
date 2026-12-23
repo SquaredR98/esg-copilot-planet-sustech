@@ -123,3 +123,17 @@ export function toPromptPassage(h: Hit): PromptPassage {
     text: h.passage.text,
   };
 }
+
+/**
+ * The passage the question came from must be among the sources. If search
+ * missed it, it replaces the weakest hit, so the example is still answerable.
+ */
+export async function withGold(hits: Hit[], goldId: string): Promise<Hit[]> {
+  if (hits.some((h) => h.passage.id === goldId)) return hits;
+  const [gold] = await db()
+    .select({ passage, file: sourceFile, score: sql<number>`0` })
+    .from(passage)
+    .innerJoin(sourceFile, eq(sourceFile.id, passage.fileId))
+    .where(eq(passage.id, goldId));
+  return gold ? [...hits.slice(0, 5), gold] : hits;
+}

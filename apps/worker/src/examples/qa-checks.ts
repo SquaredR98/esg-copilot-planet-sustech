@@ -20,6 +20,8 @@
  *     them wrong ('3,6420', '56,700' for 5670; org01-esg-v2, 23 Dec)
  */
 import {
+  isQuestion,
+  isStatement,
   needsThePassage,
   normaliseQuestion,
   numbersBacked,
@@ -110,20 +112,4 @@ export function rowValueKeys(passageText: string): string[] {
 function rowFields(passageText: string): string[][] {
   const fields = passageText.split('; ').map((f) => f.split(': '));
   return fields.length < 3 || fields.some((f) => f.length < 2) ? [] : fields;
-}
-
-/** A whole question: long enough and ending with "?". */
-export function isQuestion(q: string): boolean {
-  return q.trim().length >= 15 && q.trim().endsWith('?');
-}
-
-/** The answer must answer: not a question, not the question repeated. */
-export function isStatement(question: string, answer: string): boolean {
-  const a = normaliseQuestion(answer);
-  return (
-    a.length > 0 &&
-    !answer.trim().endsWith('?') &&
-    !a.includes(normaliseQuestion(question)) &&
-    !/\bwould ask\b/i.test(answer)
-  );
 }

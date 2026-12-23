@@ -1,7 +1,8 @@
 /**
  * What: reads a multipart upload (one file + form fields) into memory, with
  *   a size limit, before the controller runs.
- * Called by: data.routes.ts on POST /api/datasets/:datasetId/files.
+ * Called by: data.routes.ts on POST /api/datasets/:datasetId/files,
+ *   examples.routes.ts on POST /api/versions/:versionId/examples/upload.
  * Calls: multer.
  *
  * Example form: file=@org01-energy-note.md, accessGroup=all_staff

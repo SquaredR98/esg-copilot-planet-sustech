@@ -66,10 +66,14 @@ describe('answers', () => {
       .post(`/api/conversations/${c.body.conversationId}/messages`)
       .set(asker)
       .send({ question: 'hi' });
+    // other test files ask questions at the same time: find ours
     const own = await request(app)
-      .get('/api/admin/answers?limit=1')
+      .get('/api/admin/answers?limit=50')
       .set(as(ORG01_ADMIN));
-    expect(own.body.rows[0]).toMatchObject({
+    const mine = own.body.rows.find(
+      (x: { question: string }) => x.question === 'hi',
+    );
+    expect(mine).toMatchObject({
       question: 'hi',
       userEmail: 'analyst@org01.test',
       trace: { modelVersion: expect.any(String), ms: expect.any(Number) },

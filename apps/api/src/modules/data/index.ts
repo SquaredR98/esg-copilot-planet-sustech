@@ -22,3 +22,4 @@
  */
 export { dataRouter } from './data.routes.js';
 export { requireVersion } from './datasets.service.js';
+export { uploadOneFile } from './upload.middleware.js';

@@ -12,6 +12,7 @@ import { hashPassword } from '@esg/shared/password';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as f from './fixtures.js';
 import { seedFinance } from './seed-finance.js';
+import { seedPairs } from './seed-pairs.js';
 import { TEST_UPLOAD_DIR } from './test-env.js';
 
 type Db = PostgresJsDatabase<typeof s.schema>;
@@ -22,6 +23,7 @@ export async function seedTestDb(db: Db) {
   await seedPeople(db);
   const hit = await seedOrg01Data(db);
   await seedFinance(db);
+  await seedPairs(db);
   await seedExamples(db, hit);
   await seedLibraryAndModel(db);
   await seedActivity(db);

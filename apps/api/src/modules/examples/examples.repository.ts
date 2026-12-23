@@ -59,6 +59,7 @@ export function listExamplePage(versionId: string, q: ListQuery) {
       page: ex.page,
       sourceNo: ex.sourceNo,
       kind: ex.kind,
+      origin: ex.origin,
       status: ex.status,
       split: ex.split,
       fileName: sourceFile.fileName,

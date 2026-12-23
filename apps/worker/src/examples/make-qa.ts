@@ -12,16 +12,8 @@
  *   and the JSON reply it should learn (target). Real: the note came back
  *   as source 1, so the target answer ends '… was 12,480 MWh. [1]'.
  */
-import { eq, sql } from 'drizzle-orm';
 import { buildMessages, buildTarget, normaliseQuestion } from '@esg/shared';
-import {
-  db,
-  passage,
-  search,
-  sourceFile,
-  toPromptPassage,
-} from '@esg/shared/db';
-import type { Hit } from '@esg/shared/db';
+import { search, toPromptPassage, withGold } from '@esg/shared/db';
 import { baseRow, type ExampleRow, type GenContext } from './context.js';
 import type { PoolPassage } from './passage-pool.js';
 import { reasonToDrop, rowIds, rowValueKeys } from './qa-checks.js';
@@ -90,18 +82,4 @@ async function toQaRow(ctx: GenContext, qa: TeacherQa, p: PoolPassage) {
       quote: qa.quote,
     }),
   };
-}
-
-/**
- * The passage the question came from must be among the sources. If search
- * missed it, it replaces the weakest hit, so the example is still answerable.
- */
-async function withGold(hits: Hit[], goldId: string): Promise<Hit[]> {
-  if (hits.some((h) => h.passage.id === goldId)) return hits;
-  const [gold] = await db()
-    .select({ passage, file: sourceFile, score: sql<number>`0` })
-    .from(passage)
-    .innerJoin(sourceFile, eq(sourceFile.id, passage.fileId))
-    .where(eq(passage.id, goldId));
-  return gold ? [...hits.slice(0, 5), gold] : hits;
 }
