@@ -30,7 +30,8 @@ services:
       DATABASE_URL: postgres://esg:esg@db:5432/esg
       OLLAMA_URL: http://host.docker.internal:11434
       UPLOAD_DIR: /app/data/uploads
-    ports: ['8000:8000']
+      API_HOST: 0.0.0.0 # inside the container; the port below is local-only
+    ports: ['127.0.0.1:8000:8000']
     volumes: [./data:/app/data]
     depends_on:
       db: { condition: service_healthy }

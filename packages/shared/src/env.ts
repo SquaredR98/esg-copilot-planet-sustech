@@ -8,6 +8,8 @@ const Env = z.object({
   DATABASE_URL: z.string().default('postgres://esg:esg@localhost:5434/esg'),
   JWT_SECRET: z.string().min(16),
   ENABLE_DEV_LOGIN: z.string().optional(),
+  // 127.0.0.1 = only this machine; Docker sets 0.0.0.0 inside the container
+  API_HOST: z.string().default('127.0.0.1'),
   API_PORT: z.coerce.number().default(8000),
   UPLOAD_DIR: z.string().default('data/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().default(50),
