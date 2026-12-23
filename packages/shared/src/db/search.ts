@@ -32,11 +32,17 @@ export type Hit = Awaited<ReturnType<typeof vectorSearch>>[number];
 const CANDIDATES = 20;
 // Reciprocal rank fusion constant (the usual value from the RRF paper).
 const RRF_K = 60;
+// Own documents first: an organisation's own passage gets half a
+// first-place vote extra, so it beats a library passage that is about as
+// relevant. Found 23 Dec: the 2,707 UK factor rows pushed org01's own
+// emission_factors.csv out of the top 6 ("India grid factor 2025?").
+const OWN_BONUS = 0.5 / (RRF_K + 1);
 
 /**
  * Hybrid search: meaning (embeddings) + exact words (Postgres full text),
  * merged by reciprocal rank fusion: score = sum of 1 / (60 + rank) over the
- * two lists. Embeddings miss exact codes ("Principle 6", "P5E3"); keywords
+ * two lists, plus OWN_BONUS for the organisation's own passages.
+ * Embeddings miss exact codes ("Principle 6", "P5E3"); keywords
  * miss paraphrases; together they find both. Both queries carry the SAME
  * tenant + access filter. `score` stays the cosine similarity (the
  * relevance gate in chat uses it).
@@ -50,7 +56,8 @@ export async function search(p: SearchScope, query: string, k = 6) {
   const fused = new Map<string, { hit: Hit; rrf: number }>();
   for (const list of [byMeaning, byWords])
     list.forEach((hit, rank) => {
-      const f = fused.get(hit.passage.id) ?? { hit, rrf: 0 };
+      const own = hit.passage.customerId === p.customerId ? OWN_BONUS : 0;
+      const f = fused.get(hit.passage.id) ?? { hit, rrf: own };
       f.rrf += 1 / (RRF_K + rank + 1);
       fused.set(hit.passage.id, f);
     });
