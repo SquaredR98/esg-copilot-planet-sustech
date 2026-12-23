@@ -16,7 +16,9 @@
  *   4. check-sentences.ts                -> keep sentences a passage backs
  *   5. pick-quotes.ts                    -> a real quote per source used
  *   6. to-source.ts                      -> source cards with "open" links
- *   Some removed -> 'partial'; none left -> 'not_found'; no AI -> 'partial'.
+ *   Some removed -> 'partial'; none left -> 'not_found'.
+ *   AI down -> 'partial' with the top passages as sources: if Ollama can't
+ *   even embed the question, keyword search alone finds them.
  * Called by: ../ask.service.ts, stream-answer.ts (the same steps, streamed).
  *
  * Examples (real, test run 23 Dec 2026, org01 analyst, base model):
@@ -31,6 +33,7 @@ import {
   type ChatAnswer,
   type ChatMsg,
   isSmallTalk,
+  LLMUnavailable,
   type ModelReply,
   NOT_FOUND_TEXT,
   OFF_TOPIC_TEXT,
@@ -38,7 +41,7 @@ import {
   SMALL_TALK_TEXT,
   type Source,
 } from '@esg/shared';
-import { type Hit, search } from '@esg/shared/db';
+import { type Hit, search, searchByWords } from '@esg/shared/db';
 import type { Principal } from '../../../common/principal.js';
 import { askModel } from './ask-model.js';
 import { calcAnswer } from './calculate/calc-answer.js';
@@ -102,11 +105,29 @@ export async function prepareAnswer(a: AnswerInput): Promise<Prepared> {
   const query = searchQuery(a.question, a.history);
   if (!isOnTopic(query))
     return { done: { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' } };
-  const hits = withoutInstructions(await search(a.principal, query));
+  const { hits, ai } = await findPassages(a.principal, query);
   base.found = hits.map(toFound); // for the admin's answer details
+  if (!ai) return { done: passagesOnly(base, hits) }; // no model either
   if (!isRelevant(hits))
     return { done: { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' } };
   return { base, hits };
+}
+
+/**
+ * Step 2's search. If Ollama is down the question can't be embedded, so
+ * keyword search alone (Postgres, same access filter) finds the passages,
+ * and `ai: false` tells the caller not to ask the model either.
+ */
+async function findPassages(p: Principal, query: string) {
+  try {
+    return { hits: withoutInstructions(await search(p, query)), ai: true };
+  } catch (e) {
+    if (!(e instanceof LLMUnavailable)) throw e;
+    return {
+      hits: withoutInstructions(await searchByWords(p, query)),
+      ai: false,
+    };
+  }
 }
 
 /** Steps 4 - 6 on the model's reply (whole, or the end of a stream). */
@@ -165,7 +186,9 @@ function passagesOnly(base: Base, hits: Hit[]): ChatAnswer {
   return {
     ...base,
     status: 'partial',
-    answer: 'The AI is unavailable right now. These passages look relevant:',
+    answer: hits.length
+      ? 'The AI is unavailable right now. These passages look relevant:'
+      : 'The AI is unavailable right now, and no passage matches the words.',
     sources: hits
       .slice(0, 3)
       .map((h, i) => toSource(i + 1, h, h.passage.text.slice(0, 200), true)),

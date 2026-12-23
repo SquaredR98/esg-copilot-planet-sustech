@@ -96,7 +96,10 @@ export async function* chatStream(
   }
 }
 
-/** nomic-embed-text expects task prefixes: documents vs queries. */
+/**
+ * nomic-embed-text expects task prefixes: documents vs queries.
+ * Throws LLMUnavailable when Ollama can't be reached (as chat() does).
+ */
 export async function embed(
   texts: string[],
   kind: 'document' | 'query',
@@ -107,7 +110,9 @@ export async function embed(
     '/api/embed',
     { model: env().EMBED_MODEL, input: texts.map((t) => prefix + t) },
     120_000,
-  );
+  ).catch((e: unknown) => {
+    throw new LLMUnavailable(String(e)); // chat falls back to keywords
+  });
   return ((await res.json()) as { embeddings: number[][] }).embeddings;
 }
 

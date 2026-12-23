@@ -85,9 +85,21 @@ export function toOrQuery(query: string): string {
   return [...new Set(words)].join(' | ');
 }
 
+/**
+ * The same keyword search alone, for when Ollama is down and the question
+ * can't be embedded. score = Postgres rank (ts_rank_cd), not a similarity.
+ * Own passages first, as in search (OWN_BONUS): found 23 Dec, without it
+ * a UK factor row ranked above org01's own SOP page.
+ */
+export async function searchByWords(p: SearchScope, query: string, k = 3) {
+  const hits = await keywordSearch(p, null, query, CANDIDATES);
+  const own = (h: Hit) => (h.passage.customerId === p.customerId ? 1 : 0);
+  return hits.sort((a, b) => own(b) - own(a) || b.score - a.score).slice(0, k);
+}
+
 async function keywordSearch(
   p: SearchScope,
-  qv: number[],
+  qv: number[] | null, // null: no embedding (Ollama down)
   query: string,
   k: number,
 ) {
@@ -95,10 +107,12 @@ async function keywordSearch(
   if (!or) return [];
   const tsq = sql`to_tsquery('english', ${or})`;
   const doc = sql`to_tsvector('english', ${passage.text})`;
-  const dist = cosineDistance(passage.embedding, qv);
+  const score = qv
+    ? sql<number>`1 - (${cosineDistance(passage.embedding, qv)})`
+    : sql<number>`ts_rank_cd(${doc}, ${tsq})`;
   return (
     db()
-      .select({ passage, file: sourceFile, score: sql<number>`1 - (${dist})` })
+      .select({ passage, file: sourceFile, score })
       .from(passage)
       .innerJoin(sourceFile, eq(sourceFile.id, passage.fileId))
       .where(
