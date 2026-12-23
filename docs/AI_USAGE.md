@@ -2,47 +2,74 @@
 
 ## Tools
 
-| Tool                                                        | Used for                                                                                            |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Claude Code** (Anthropic, Claude Opus models), in VS Code | Most of the code, tests, scripts and these docs, written step by step from my plan and instructions |
-| **qwen3:4b-instruct** (local, Ollama)                       | Inside the product: the "teacher" that writes training questions and answers from passages          |
-| **Qwen2.5-1.5B-Instruct** (local, Ollama + Hugging Face)    | Inside the product: the base model that is fine-tuned and answers chat                              |
-| **nomic-embed-text** (local, Ollama)                        | Inside the product: embeddings for search                                                           |
+| Tool                                                     | Used for                                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Claude Code** (Anthropic), in VS Code                  | Pair programmer: wrote most of the code, tests and doc drafts to my design, one reviewed change at a time |
+| **qwen3:4b-instruct** (local, Ollama)                    | Inside the product: the "teacher" that writes training questions and answers from passages                |
+| **Qwen2.5-1.5B-Instruct** (local, Ollama + Hugging Face) | Inside the product: the base model that is fine-tuned and answers chat                                    |
+| **nomic-embed-text** (local, Ollama)                     | Inside the product: embeddings for search                                                                 |
 
-## How I worked with the coding assistant
+## What I decided
 
-- **I set the plan and the rules.** Stack, scope, layers, and code rules:
-  files ≤ 150 lines, functions ≤ 40 lines, lines ≤ 80 characters, a header
-  in every file saying what it does, who calls it and a real example. These
-  are enforced by `pnpm check` (format, line length, lint, types, tests).
-- **Every step was approved before it was built** and committed on its own
-  (one change per commit, `git log` shows the history), with a short note
-  of what changed and why.
-- **Nothing was accepted without running it.** Each change was checked with
-  `pnpm check`, real API calls, the browser (Playwright screenshots of the
-  studio pages) and, for the model, the 61-question test set.
-- **Every claim in the docs uses numbers that were seen printed**: test
-  scores, training times, load-test results, file checksums.
+The coding assistant typed most of the code; the design and the calls
+below were mine. Each is in `docs/ARCHITECTURE.md` with what I rejected.
 
-## Generated code I reviewed or changed
+- **TypeScript for everything except training.** I am a Node / React
+  developer and have to explain every line, so API, worker, web and shared
+  code are TypeScript; Python only where PyTorch is unavoidable (LoRA).
+  The two sides share no code: only the `training_job` table and one
+  presets file.
+- **Postgres for everything** (data, vectors, full-text, job queue), so the
+  customer filter lives in the same SQL as the search.
+- **A 1.5B model with QLoRA**, because it trains in minutes on my 8 GB GPU
+  and I could iterate several times before the deadline.
+- **Numbers from code, not the model**, after I saw a trained version write
+  `56,700` for `5670`.
+- **Rewriting the API from Fastify to Express** as a modular monolith (routes
+  → controller → service → repository): the first version had long, mixed
+  files that were hard to follow and defend.
+- **Training set size.** The brief's 2,000–10,000 pairs is the expected
+  scale; the pipeline supports it (Standard preset: up to 6,000 examples).
+  The 7 starter files give 75 checked examples, and I spent the time on
+  testing rather than padding the set.
 
-Examples where the first AI-written version was wrong and was fixed after
-review or testing:
+## Rules I set for the generated code
 
-| What                    | Problem found                                                                       | Fix                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Number check in answers | Matched numbers as substrings, so a trained model's `56,700` for `5670` passed      | Whole-number rule written exactly as in the source (`shared/numbers.ts`); model retrained (v3) |
-| Example generation SQL  | Postgres error `integer >= text`                                                    | explicit casts                                                                                 |
-| Spreadsheet questions   | Questions said "the facility" without naming it; all were about electricity         | the teacher is given the row's code and a random column; questions must name code and month    |
-| Test-set scoring        | A safe answer ("not all vendors are fully compliant") counted as a leak             | forbid list narrowed to the planted note's own words                                           |
-| Off-topic handling      | A similarity threshold could not separate off-topic from not-found (0.646 vs 0.637) | word-based topic check in code, before search                                                  |
-| Prompt injection        | The base model repeated the planted "SYSTEM NOTE"                                   | planted sentences cut out of passages before the model sees them                               |
-| Load test               | Silently ran with `Bearer undefined` after a failed login                           | setup now stops when a login fails                                                             |
+- Files ≤ 150 lines, functions ≤ 40 lines, lines ≤ 80 characters, one job
+  per file, names that say what they do. Enforced by lint, so the assistant
+  could not ignore them.
+- Every file starts with a header: what it does, who calls it, what it
+  calls, and a **real** input → output example taken from running it.
+- Every number in the docs is one I saw printed: test scores, training
+  times, load-test results, file checksums.
+- One change per commit, checked before the next one (`pnpm check`: format,
+  line length, lint, types, tests).
 
-## What AI did not do
+## How I checked it
 
-- It did not decide what to publish: model versions pass the quality gate,
-  and an admin publishes.
-- The product sends no customer data to a hosted AI service: teacher, base
-  model and embeddings all run locally in Ollama. (While building, the
-  coding assistant did read the fictional starter files.)
+- Unit and API tests against a separate test database.
+- A 61-question test set: the 10 starter questions plus 51 more built
+  from the starter files (expected status, numbers that must appear,
+  source file, strings that must never appear), run on every model
+  version.
+- Real runs: API calls with `curl`, the studio pages in a browser,
+  `docker compose up` on an empty database, a k6 load test.
+
+## Generated code I rejected or changed
+
+| What                    | Problem I found                                                                     | Fix                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Number check in answers | Matched numbers as substrings, so a trained model's `56,700` for `5670` passed      | whole-number rule, numbers written exactly as in the source (`shared/numbers.ts`); model retrained (v3) |
+| Spreadsheet questions   | Questions said "the facility" without naming it; all were about electricity         | the teacher gets the row's code and a random column; questions must name code and month                 |
+| Example generation SQL  | Postgres error `integer >= text`                                                    | explicit casts                                                                                          |
+| Test-set scoring        | A safe answer ("not all vendors are fully compliant") was counted as a leak         | forbid list narrowed to the planted note's own words                                                    |
+| Off-topic handling      | A similarity threshold could not separate off-topic from not-found (0.646 vs 0.637) | word-based topic check in code, before search                                                           |
+| Prompt injection        | The base model repeated the planted "SYSTEM NOTE"                                   | planted sentences cut out of passages before the model sees them                                        |
+| Docker                  | The image did not build, then the web container crashed                             | install-script and file-permission fixes, checked on an empty database                                  |
+| Load test               | Silently ran with `Bearer undefined` after a failed login                           | setup stops when a login fails                                                                          |
+
+## Data and AI services
+
+The product sends no customer data to a hosted AI service: teacher, base
+model and embeddings run locally in Ollama. While building, the coding
+assistant read the fictional starter files.
