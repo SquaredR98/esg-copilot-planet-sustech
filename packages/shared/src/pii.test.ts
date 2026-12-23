@@ -45,4 +45,26 @@ describe('pii masking', () => {
       'Call [PHONE] or [PHONE] today',
     );
   });
+  // real text, Vendor_Guidelines.pdf page 3 (starter folder)
+  const VENDOR_P3 =
+    'Chennai Plant   Karthik Raman, Facility\nManager\n' +
+    '+91 90000 12345   karthik.raman@northwind.example\n' +
+    'Pune Plant   Meera Kulkarni, Facility\nManager\n' +
+    '+91 90000 67890   meera.kulkarni@northwind.example';
+  it('masks names from emails and "Name, Job title"', () => {
+    const r = maskPii(VENDOR_P3);
+    expect(r.text).not.toMatch(/Karthik|Raman|Meera|Kulkarni/i);
+    expect(r.text).toContain('Chennai Plant   [NAME], Facility');
+    expect(r.counts).toEqual({ NAME: 2, PHONE: 2, EMAIL: 2 });
+  });
+  it('masks a known name on a page without its email', () => {
+    const r = maskPii('Visits are hosted by Meera Kulkarni.', [
+      'Meera Kulkarni',
+    ]);
+    expect(r.text).toBe('Visits are hosted by [NAME].');
+  });
+  it('leaves place and document names alone', () => {
+    const s = 'Pune Plant, Chennai Plant and the Data Owner, Site Reviewer.';
+    expect(maskPii(s)).toEqual({ text: s, counts: {} });
+  });
 });

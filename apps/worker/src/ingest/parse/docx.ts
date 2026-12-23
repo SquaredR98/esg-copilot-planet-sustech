@@ -11,7 +11,8 @@
  *   'Water: 9,800 kL' -> [{ page: 1, section: 'Energy',
  *   text: 'Energy\nDiesel: 41,500 L' }, { page: 2, section: 'Energy',
  *   text: 'Water: 9,800 kL' }]
- * No saved page markers -> warning 'page numbers approximate'.
+ * Neither kind of marker -> warning 'page numbers approximate'. (The
+ *   starter .docx files use hard page breaks, so their pages are exact.)
  */
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
@@ -24,7 +25,7 @@ export async function parseDocx(filePath: string): Promise<ParseResult> {
   const zip = await JSZip.loadAsync(await readFile(filePath));
   const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
   const res = readParagraphs(xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? []);
-  if (!/lastRenderedPageBreak/.test(xml))
+  if (!/lastRenderedPageBreak|<w:br w:type="page"\/>/.test(xml))
     res.warnings.push(
       'docx has no saved page markers; page numbers approximate',
     );

@@ -34,6 +34,31 @@ describe('parseFile', () => {
     ]);
   });
 
+  it('xlsx: skips a banner row above the header (starter)', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'esg-'));
+    const file = path.join(dir, 'facility.xlsx');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Facilities');
+    ws.addRow(['FICTIONAL COMPANY. SAMPLE DOCUMENT.']);
+    ws.addRow(['facility_code', 'name', 'floor_area_m2']);
+    ws.addRow(['FAC-PUNE', 'Pune Plant', 18500]);
+    const notes = wb.addWorksheet('Read_Me');
+    notes.addRow(['FICTIONAL COMPANY. SAMPLE DOCUMENT.']);
+    notes.addRow(['Values are fictional.']);
+    await wb.xlsx.writeFile(file);
+
+    const r = await parseFile(file);
+    expect(r.units).toEqual([
+      {
+        text: 'facility_code: FAC-PUNE; name: Pune Plant; floor_area_m2: 18500',
+        sheet: 'Facilities',
+        row: 3,
+      },
+      { text: 'FICTIONAL COMPANY. SAMPLE DOCUMENT.', sheet: 'Read_Me', row: 1 },
+      { text: 'Values are fictional.', sheet: 'Read_Me', row: 2 },
+    ]);
+  });
+
   it('csv works the same way', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'esg-'));
     const file = path.join(dir, 'f.csv');
@@ -54,6 +79,15 @@ describe('cleaning', () => {
     }));
     const out = stripHeadersFooters(units);
     expect(out[0]!.text).toBe('Body text 1');
+  });
+
+  it('strips a header line that ends with its page number (3 pages)', () => {
+    const units = [1, 2, 3].map((p) => ({
+      text: `Northwind | Vendor ESG Guidelines   Page ${p}\nRule ${p}.`,
+      page: p,
+    }));
+    const out = stripHeadersFooters(units);
+    expect(out.map((u) => u.text)).toEqual(['Rule 1.', 'Rule 2.', 'Rule 3.']);
   });
 
   it('chunks long text without losing content', () => {

@@ -5,27 +5,32 @@
  *
  * Rule: a line that is among the first 2 or last 2 lines of at least half
  *   the pages is a header / footer, and is removed from every page.
- *   Only for documents with 4+ pages, and never for spreadsheet rows.
+ *   Only for documents with 3+ pages, and never for spreadsheet rows.
  * Example: 'Acme Ltd – Sustainability Report 2025' on top of 30 of 40 pages
  *   -> removed everywhere; 'Scope 1 emissions' on 2 pages -> kept.
- * Lines must repeat exactly, except page-number lines ('Page 3 of 40',
- *   '3 / 40', '- 3 -'), whose digits are normalised so they match.
+ * Lines must repeat exactly, except page numbers: a page-number line
+ *   ('Page 3 of 40', '3 / 40', '- 3 -') or a line ENDING in one (real:
+ *   'Northwind Components Pvt. Ltd. | Vendor ESG Guidelines   Page 2')
+ *   has the number normalised, so the copies on each page match.
  *   Normalising digits everywhere would wrongly match body lines like
  *   'Scope 1 …' / 'Scope 2 …'.
  */
 import type { Unit } from '../parse/types.js';
 
 const PAGE_NUMBER = /^[-–\s]*(page\s*)?\d+(\s*(of|\/)\s*\d+)?[-–\s]*$/i;
+const ENDS_WITH_PAGE = /\bpage\s*\d+(\s*(of|\/)\s*\d+)?\s*$/i;
+const MIN_PAGES = 3;
 
-/** 'Page 3 of 40' -> '<page-number>'; anything else -> lower-cased line */
+/** 'Page 3 of 40' -> '<page-number>'; '… SOP Page 2' -> '… sop <page>' */
 const shape = (line: string) => {
-  const l = line.toLowerCase().trim();
-  return PAGE_NUMBER.test(l) ? '<page-number>' : l;
+  const l = line.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (PAGE_NUMBER.test(l)) return '<page-number>';
+  return l.replace(ENDS_WITH_PAGE, '<page>');
 };
 
 export function stripHeadersFooters(units: Unit[], minShare = 0.5): Unit[] {
   const pages = units.filter((u) => u.page != null && u.sheet == null);
-  if (pages.length < 4) return units;
+  if (pages.length < MIN_PAGES) return units;
   const boiler = repeatedEdgeLines(pages, minShare);
   for (const u of pages)
     u.text = u.text

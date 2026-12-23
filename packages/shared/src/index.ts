@@ -3,6 +3,7 @@ import presetsJson from './presets.json' with { type: 'json' };
 export * from './env.js';
 export * from './calc.js';
 export * from './pii.js';
+export * from './pii-names.js';
 export * from './verify.js';
 export * from './prompts.js';
 export * from './schemas.js';

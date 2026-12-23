@@ -1,8 +1,13 @@
 /**
  * Mask personal data and secrets before text is stored, indexed, sent to the AI
- * or used for training. Regex covers emails, phones, keys and Indian PAN.
- * Person names need NER — TODO: decide (e.g. a small NER model via Ollama, or
- * accept + document the gap in SECURITY.md).
+ * or used for training. Regex covers emails, phones, keys and Indian PAN;
+ * person names come from pii-names.ts (from emails, and "Name, Job title").
+ *
+ * Example (real, Vendor_Guidelines.pdf page 3):
+ *   'Karthik Raman, Facility Manager +91 90000 12345
+ *    karthik.raman@northwind.example'
+ *   -> '[NAME], Facility Manager [PHONE] [EMAIL]'
+ *   counts { NAME: 1, PHONE: 1, EMAIL: 1 }
  *
  * Phones: ESG documents are full of digit runs that LOOK like phone numbers
  * ("2016 413-1" = year + GRI disclosure code). So a number only counts as a
@@ -10,6 +15,8 @@
  * a 10-digit Indian mobile. Known gap: an unlabelled local landline without '+'
  * (e.g. "022 2659 8100" alone in a sentence) is not masked.
  */
+import { findNames, nameRegex } from './pii-names.js';
+
 // Words that announce a phone number (pattern 2 below)
 const PHONE_WORDS = [
   'tel(?:ephone)?',
@@ -54,12 +61,24 @@ const PATTERNS: [kind: string, re: RegExp][] = [
   ['PAN', /\b[A-Z]{5}\d{4}[A-Z]\b/g],
 ];
 
-export function maskPii(text: string): {
-  text: string;
-  counts: Record<string, number>;
-} {
+/**
+ * knownNames: names found elsewhere in the same document (the worker passes
+ * findNames(whole file)), so a name is masked even on a page without its
+ * email. Names are masked first: their emails are still readable then.
+ */
+export function maskPii(
+  text: string,
+  knownNames: string[] = [],
+): { text: string; counts: Record<string, number> } {
   const counts: Record<string, number> = {};
   let out = text;
+  const names = [...new Set([...knownNames, ...findNames(text)])];
+  for (const name of names) {
+    out = out.replace(nameRegex(name), () => {
+      counts.NAME = (counts.NAME ?? 0) + 1;
+      return '[NAME]';
+    });
+  }
   for (const [kind, re] of PATTERNS) {
     out = out.replace(re, (m) => {
       if (kind === 'PHONE') {

@@ -27,7 +27,7 @@ export function reasonToDrop(
   if (!qa || !qa.question.trim()) return 'no usable fact';
   if (!isQuestion(qa.question)) return 'question incomplete';
   if (needsThePassage(qa.question)) return 'question needs the passage';
-  if (/\[(EMAIL|PHONE)\]/i.test(qa.question + qa.answer))
+  if (/\[(EMAIL|PHONE|NAME)\]/i.test(qa.question + qa.answer))
     return 'personal data';
   if (!isStatement(qa.question, qa.answer))
     return 'answer repeats the question';

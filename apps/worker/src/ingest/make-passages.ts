@@ -8,10 +8,11 @@
  *   characters; 'contact the sustainability lead at <an email> or
  *   <a phone number>' now reads '… at [EMAIL] or [PHONE].', so
  *   masked = { EMAIL: 1, PHONE: 1 }.
+ * Real, Vendor_Guidelines.pdf: masked = { NAME: 2, PHONE: 2, EMAIL: 2 }.
  * Dropped: passages under 20 characters, and the same text seen twice in
  *   this file (case and spacing ignored).
  */
-import { maskPii } from '@esg/shared';
+import { findNames, maskPii } from '@esg/shared';
 import type { passage, sourceFile } from '@esg/shared/db';
 import { chunkUnit } from './clean/chunk-unit.js';
 import type { Unit } from './parse/types.js';
@@ -23,9 +24,12 @@ export function makePassages(file: File, units: Unit[]) {
   const masked: Record<string, number> = {};
   const seen = new Set<string>();
   const rows: PassageRow[] = [];
+  // Names from the whole file, so page 1 is masked even when the email
+  // that reveals the name is on page 3.
+  const names = findNames(units.map((u) => u.text).join('\n'));
   for (const u of units) {
     for (const chunk of chunkUnit(u)) {
-      const { text, counts } = maskPii(chunk);
+      const { text, counts } = maskPii(chunk, names);
       for (const [k, n] of Object.entries(counts))
         masked[k] = (masked[k] ?? 0) + n;
       const key = text.toLowerCase().replace(/\s+/g, ' ');
