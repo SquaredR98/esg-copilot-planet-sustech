@@ -42,10 +42,10 @@ describe('asking', () => {
     expect(r.body.requestId).toMatch(/^req_/);
   });
 
-  it('off-topic -> not_found at the relevance gate', async () => {
+  it('off-topic -> refused at the relevance gate (no ESG word)', async () => {
     const id = await newConversation(ORG01_ANALYST);
     const r = await askIn(ORG01_ANALYST, id, 'What is the capital of France?');
-    expect(r.body.status).toBe('not_found');
+    expect(r.body.status).toBe('refused');
   }, 30_000);
 
   it("someone else's conversation -> 404, even in the same org", async () => {

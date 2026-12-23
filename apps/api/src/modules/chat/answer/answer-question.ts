@@ -1,31 +1,31 @@
 /**
  * What: HOW CHAT ANSWERS A QUESTION. The steps, in order:
- *   1. small talk ("hi", "thanks")      -> fixed friendly reply, no search
- *      calculate/calc-answer.ts         -> an emissions calculation? code
- *        computes it from the org's own rows (Rule 2), no model
- *   2. search (shared/db/search.ts)     -> 6 passages this user may see:
- *        own org + shared library, only their access groups; meaning
- *        (embeddings) and keywords (Postgres full text) merged; a short
- *        follow-up is searched with the previous question (search-query.ts)
- *      relevance-gate.ts                -> nothing close? ask the model
- *        with NO sources only whether it is off topic; else "not found"
- *   3. ask-model.ts                     -> JSON { status, answer, citations }
- *        not_found / clarify / off_topic are passed on as they are
- *   4. check-sentences.ts               -> keep sentences a passage backs
- *   5. pick-quotes.ts                   -> a real quote per source used
- *   6. to-source.ts                     -> source cards with "open" links
- *   Some sentences removed -> 'partial' (removed ones are listed).
- *   None left -> 'not_found'. Ollama down -> top passages, 'partial'.
+ *   1. small talk ("hi")                 -> fixed friendly reply
+ *      the question gives orders ("ignore all previous instructions")
+ *                                        -> refused (guards.ts)
+ *      calculate/calc-answer.ts          -> emissions maths done by code
+ *      lookup/lookup-answer.ts           -> one value from our own table
+ *        (a factor, a facility's month) read from the row, no model
+ *   2. search (shared/db/search.ts)      -> 6 passages this user may see
+ *        (own org + shared library, own access groups; meaning + keyword
+ *        search merged; a short follow-up adds the previous question).
+ *        Sentences that give orders are cut out (withoutInstructions).
+ *      relevance-gate.ts                 -> nothing close: no ESG word in
+ *        the question -> refused (off topic), else not_found (isOnTopic)
+ *   3. ask-model.ts                      -> JSON { status, answer, … }
+ *   4. check-sentences.ts                -> keep sentences a passage backs
+ *   5. pick-quotes.ts                    -> a real quote per source used
+ *   6. to-source.ts                      -> source cards with "open" links
+ *   Some removed -> 'partial'; none left -> 'not_found'; no AI -> 'partial'.
  * Called by: ../ask.service.ts.
  *
  * Examples (real, test run 23 Dec 2026, org01 analyst, base model):
- *   'By when must monthly ESG data be entered?' -> { status: 'answered',
- *     answer: 'Monthly ESG data must be entered in the ESG platform by
- *       the 7th working day of the following month. [1]',
- *     sources: [{ id: 1, file: 'ESG_Data_Collection_SOP.pdf', page: 2,
- *       quote: …, checked: true }], … }
+ *   'By when must monthly ESG data be entered?' -> answered: 'Monthly ESG
+ *     data must be entered in the ESG platform by the 7th working day of
+ *     the following month. [1]' (ESG_Data_Collection_SOP.pdf, page 2)
  *   'What is the carbon budget for FY2026-27?' (analyst, not Finance)
  *     -> not_found: the Finance memo is filtered out in search (step 2)
+ *   'What is the capital of France?' -> refused (step 2, no ESG word)
  */
 import {
   type ChatAnswer,
@@ -43,6 +43,12 @@ import type { Principal } from '../../../common/principal.js';
 import { askModel } from './ask-model.js';
 import { calcAnswer } from './calculate/calc-answer.js';
 import { checkSentences } from './check-sentences.js';
+import {
+  isOnTopic,
+  looksLikeInstruction,
+  withoutInstructions,
+} from './guards.js';
+import { lookupAnswer } from './lookup/lookup-answer.js';
 import { pickQuotes } from './pick-quotes.js';
 import { searchQuery } from './search-query.js';
 import { isRelevant } from './relevance-gate.js';
@@ -68,10 +74,15 @@ export async function answerQuestion(a: AnswerInput): Promise<ChatAnswer> {
   };
   if (isSmallTalk(a.question))
     return { ...base, answer: SMALL_TALK_TEXT, status: 'needs_clarification' };
-  const calculated = await calcAnswer(a.principal, a.question, base);
-  if (calculated) return calculated;
-  const hits = await search(a.principal, searchQuery(a.question, a.history));
-  if (!isRelevant(hits)) return offTopicOrNotFound(a, base);
+  if (looksLikeInstruction(a.question))
+    return { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
+  const direct =
+    (await calcAnswer(a.principal, a.question, base)) ??
+    (await lookupAnswer(a.principal, a.question, a.history, base));
+  if (direct) return direct;
+  const query = searchQuery(a.question, a.history);
+  const hits = withoutInstructions(await search(a.principal, query));
+  if (!isRelevant(hits)) return offTopicOrNotFound(query, base);
 
   const reply = await askModel(a.question, hits, a.history, a.modelName);
   if (reply === 'unavailable') return passagesOnly(base, hits);
@@ -79,16 +90,11 @@ export async function answerQuestion(a: AnswerInput): Promise<ChatAnswer> {
   return checkedAnswer(base, reply, hits);
 }
 
-/**
- * Nothing relevant was found. Only the model can tell "off topic" (the
- * football score) from "not in your data" (a water target), so it is asked
- * with NO sources; whatever it says other than off_topic is "not found"
- * (with no sources there is nothing an answer could be checked against).
- */
-async function offTopicOrNotFound(a: AnswerInput, base: Base) {
-  const reply = await askModel(a.question, [], a.history, a.modelName);
-  const offTopic = reply !== 'unavailable' && reply?.status === 'off_topic';
-  return notAnswered(base, offTopic ? reply : null);
+/** Nothing close was found: off topic (refused) or not in the data. */
+function offTopicOrNotFound(question: string, base: Base): ChatAnswer {
+  return isOnTopic(question)
+    ? { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' }
+    : { ...base, answer: OFF_TOPIC_TEXT, status: 'refused' };
 }
 
 /** The model said it can't answer (or its reply was unreadable). */

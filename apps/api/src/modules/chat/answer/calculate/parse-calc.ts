@@ -41,7 +41,7 @@ const MONTHS = [
   'december',
 ];
 
-const fuelOf = (q: string): CalcRequest['code'] | null =>
+export const fuelOf = (q: string): CalcRequest['code'] | null =>
   /\bdiesel\b/.test(q)
     ? 'DIESEL'
     : /\bpetrol\b/.test(q)
@@ -52,7 +52,7 @@ const fuelOf = (q: string): CalcRequest['code'] | null =>
           ? 'GRID_ELEC'
           : null;
 
-function monthOf(q: string): string | undefined {
+export function monthOf(q: string): string | undefined {
   const iso = /\b(20\d\d)-(0[1-9]|1[0-2])\b/.exec(q);
   if (iso) return `${iso[1]}-${iso[2]}`;
   const named = new RegExp(`\\b(${MONTHS.join('|')})\\s+(20\\d\\d)\\b`).exec(q);
