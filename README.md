@@ -61,7 +61,7 @@ python -m training.trainer
 **App machine**
 
 ```bash
-cp .env.example .env        # set JWT_SECRET and OLLAMA_URL=http://<gpu-machine-ip>:11434
+cp .env.example .env        # set JWT_SECRET, DEMO_PASSWORD (12+ chars), OLLAMA_URL
 docker compose up --build
 # Web http://localhost:5173    API docs http://localhost:8000/docs
 ```
@@ -92,7 +92,7 @@ See [.env.example](.env.example).
 
 ## What is done / mocked / missing
 
-- [x] Data model, mock JWT login with roles + access groups, tenant-filtered search
+- [x] Data model, JWT login (email + scrypt-hashed password) with roles + access groups, tenant-filtered search
 - [x] Upload: type allow-list, magic-byte and size checks, sha256 dedupe, audit log
 - [x] Ingest: PDF (per page), DOCX (saved page markers), XLSX/CSV (sheet + row); header/footer removal; PII masking
 - [x] Emission calc helpers, PII masking, quote verification — unit tested
@@ -104,6 +104,7 @@ See [.env.example](.env.example).
 
 ## Known limitations
 
-- Mock login (OIDC planned). Ollama has no auth — LAN + firewall only.
+- Demo identity source: email + password, demo users seeded from `DEMO_PASSWORD` in `.env` (production: OIDC,
+  same JWT handling). Ollama has no auth — keep it on the local machine / firewall.
 - `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only schema tool, never runs in the app).
   `exceljs`'s `unzipper`/`uuid` are forced to patched versions via `overrides`.
