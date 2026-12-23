@@ -67,20 +67,23 @@ def claim(conn):
 
 def export_examples(conn, dataset_version_id: str, out: Path) -> int:
     rows = conn.execute(
-        """SELECT prompt, answer FROM training_example
+        # target = the exact JSON reply chat expects (built in Node,
+        # packages/shared/src/examples.ts), not the plain answer text
+        """SELECT prompt, target FROM training_example
            WHERE dataset_version_id=%s AND split='train'
-             AND status <> 'removed' AND prompt IS NOT NULL""",
+             AND status <> 'removed'
+             AND prompt IS NOT NULL AND target IS NOT NULL""",
         (dataset_version_id,),
     ).fetchall()
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
-        for prompt, answer in rows:
+        for prompt, target in rows:
             f.write(
                 json.dumps(
                     {
                         "prompt": prompt,
                         "completion": [
-                            {"role": "assistant", "content": answer}
+                            {"role": "assistant", "content": target}
                         ],
                     }
                 )
