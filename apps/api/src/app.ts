@@ -13,6 +13,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { env } from '@esg/shared';
 import { authPlugin } from './auth.js';
+import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { chatRoutes } from './routes/chat.js';
 import { fileRoutes } from './routes/files.js';
@@ -70,6 +71,7 @@ export async function buildApp() {
 
   app.get('/health', async () => ({ ok: true }));
   await app.register(authRoutes);
+  await app.register(adminRoutes);
   await app.register(fileRoutes);
   await app.register(studioRoutes);
   await app.register(chatRoutes);

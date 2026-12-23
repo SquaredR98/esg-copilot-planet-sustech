@@ -11,7 +11,7 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { appUser, auditLog, db } from '@esg/shared/db';
+import { appUser, auditLog, customer, db } from '@esg/shared/db';
 import { DUMMY_HASH, verifyPassword } from '@esg/shared/password';
 import { issueToken } from '../auth.js';
 
@@ -32,10 +32,12 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req, reply) => {
       const email = req.body.email.toLowerCase();
-      const [u] = await db()
-        .select()
+      const [row] = await db()
+        .select({ u: appUser, customerName: customer.name })
         .from(appUser)
+        .innerJoin(customer, eq(customer.id, appUser.customerId))
         .where(eq(appUser.email, email));
+      const u = row?.u;
       const ok = await verifyPassword(
         req.body.password,
         u?.passwordHash ?? DUMMY_HASH,
@@ -64,7 +66,13 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         });
       return {
         accessToken: issueToken(app, u),
-        user: { email: u.email, role: u.role, customerId: u.customerId },
+        user: {
+          email: u.email,
+          role: u.role,
+          customerId: u.customerId,
+          customerName: row.customerName,
+          accessGroups: u.accessGroups,
+        },
       };
     },
   );
