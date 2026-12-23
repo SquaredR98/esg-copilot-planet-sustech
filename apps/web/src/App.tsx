@@ -2,12 +2,12 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
 import { useAuth } from './lib/auth';
 import { ActivityPage, OverviewPage } from './features/admin';
+import { LoginPage } from './features/auth';
 import { ChatPage } from './features/chat';
-import LoginPage from './pages/Login';
 import { DataPage } from './features/data';
 import { ExamplesPage } from './features/examples';
-import ModelsPage from './pages/studio/Models';
-import TrainingPage from './pages/studio/Training';
+import { ModelsPage } from './features/models';
+import { TrainingPage } from './features/training';
 
 export default function App() {
   const { user } = useAuth();
