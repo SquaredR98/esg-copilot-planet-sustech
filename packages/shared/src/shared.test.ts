@@ -21,6 +21,7 @@ import {
   checkSupport,
   quoteInPassage,
   sentenceSupported,
+  splitSentences,
 } from './verify.js';
 
 const factors = loadFactors();
@@ -248,6 +249,18 @@ describe('answer support (real cases, 23 Dec)', () => {
     );
     expect(r.kept).toEqual(['The plants used 12,480 MWh in FY2025-26.']);
     expect(r.dropped).toEqual(['Wind gave 900 MWh.']);
+  });
+
+  it('a citation after the full stop stays with its sentence', () => {
+    expect(splitSentences('Used 12,480 MWh. [1] Pune used 900 kL.')).toEqual([
+      'Used 12,480 MWh. [1]',
+      'Pune used 900 kL.',
+    ]);
+    expect(splitSentences('A is 1 [1]. B is 2 [2][3]. C.')).toEqual([
+      'A is 1 [1].',
+      'B is 2 [2][3].',
+      'C.',
+    ]);
   });
 
   it('bestQuote returns a real sentence of the passage', () => {

@@ -61,9 +61,17 @@ const wordsIn = (s: string) =>
     (w) => w.length > 2 && !FILLER.has(w),
   );
 
+/**
+ * Split an answer into sentences. A citation written after the full stop
+ * stays with its sentence:
+ *   'Used 12,480 MWh. [1] Pune used 900 kL.'
+ *   -> ['Used 12,480 MWh. [1]', 'Pune used 900 kL.']
+ * (Without that, the two were one "sentence", and the invented 900 got the
+ * true first half removed too.)
+ */
 export function splitSentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/)
+    .split(/(?<=[.!?](?:\s*\[\d+\])*)\s+(?=[A-Z0-9"“(])/)
     .map((s) => s.trim())
     .filter(Boolean);
 }
