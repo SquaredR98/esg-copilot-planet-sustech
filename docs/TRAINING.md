@@ -35,9 +35,11 @@ Built by the studio, not by hand (Examples page, worker `apps/worker/src/example
    the model learns to say "I could not find this in the trained data")
    and `refuse` (off-topic questions, each shown once with search results
    and once without). The schema also has an `injection` kind, but no
-   generator writes it yet, and passages with planted instructions are not
-   yet filtered out of example generation (chat does cut them out, see
-   SECURITY.md). Review in the studio is the safeguard today.
+   generator writes it yet. Sentences that give orders (the planted note
+   in `Vendor_Guidelines.pdf`) are cut out of passages before the teacher
+   reads them and before any prompt is built (`shared/instructions.ts`),
+   the same rule chat uses. v3's training file still has the note in 2
+   prompts: it was trained before this rule covered training.
 5. **Review.** An admin can edit, remove or approve each example in the
    studio. Examples are split automatically into train / test; test
    examples never go into training.

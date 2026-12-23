@@ -3,6 +3,7 @@
  * Called by: generate-examples.ts.
  *
  * Rules:
+ *   - sentences that give orders (planted instructions) are cut out first
  *   - only 'all_staff' / 'public' passages: anything trained into the model
  *     can be pulled out by ANY user, so restricted files (e.g. 'finance')
  *     stay search-only
@@ -17,7 +18,11 @@
  *   5 of them long -> 65 pool entries before the library.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { env, TRAINABLE_GROUPS } from '@esg/shared';
+import {
+  env,
+  TRAINABLE_GROUPS,
+  withoutInstructionSentences,
+} from '@esg/shared';
 import { db, passage, sourceFile } from '@esg/shared/db';
 
 const MIN_PASSAGE_CHARS = 200;
@@ -61,8 +66,9 @@ export async function passagePool(
   return [...shuffle(own), ...shuffle(seconds), ...shuffle(library)];
 }
 
-function select(where: ReturnType<typeof and>) {
-  return db()
+/** Planted instructions are cut before the teacher reads a passage. */
+async function select(where: ReturnType<typeof and>) {
+  const rows = await db()
     .select(cols)
     .from(passage)
     .innerJoin(sourceFile, eq(sourceFile.id, passage.fileId))
@@ -75,6 +81,7 @@ function select(where: ReturnType<typeof and>) {
         eq(sourceFile.deleted, false),
       ),
     );
+  return rows.map((r) => ({ ...r, text: withoutInstructionSentences(r.text) }));
 }
 
 function shuffle<T>(a: T[]): T[] {

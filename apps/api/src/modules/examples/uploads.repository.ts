@@ -11,7 +11,11 @@
  *         pageStart: 5, pageEnd: 5, text: 'Evidence files and …' }, …]
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { normaliseQuestion, TRAINABLE_GROUPS } from '@esg/shared';
+import {
+  normaliseQuestion,
+  TRAINABLE_GROUPS,
+  withoutInstructionSentences,
+} from '@esg/shared';
 import {
   datasetVersion,
   db,
@@ -23,12 +27,13 @@ import type { Candidate } from './check-pair.js';
 
 export type ExampleRow = typeof trainingExample.$inferInsert;
 
-export function trainablePassages(
+/** Planted instructions are cut out, so a pair can never quote one. */
+export async function trainablePassages(
   fileIds: string[],
   customerId: string,
 ): Promise<Candidate[]> {
-  if (!fileIds.length) return Promise.resolve([]);
-  return db()
+  if (!fileIds.length) return [];
+  const rows = await db()
     .select({
       id: passage.id,
       text: passage.text,
@@ -47,6 +52,7 @@ export function trainablePassages(
         eq(sourceFile.deleted, false),
       ),
     );
+  return rows.map((r) => ({ ...r, text: withoutInstructionSentences(r.text) }));
 }
 
 export async function questionsOf(versionId: string) {

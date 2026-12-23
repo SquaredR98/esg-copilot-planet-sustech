@@ -5,6 +5,7 @@
  */
 import { and, cosineDistance, eq, inArray, or, sql } from 'drizzle-orm';
 import { env } from '../env.js';
+import { withoutInstructionSentences } from '../instructions.js';
 import { embed } from '../ollama.js';
 import type { PromptPassage } from '../prompts.js';
 import { db } from './index.js';
@@ -113,14 +114,18 @@ async function keywordSearch(
   );
 }
 
-/** A hit as the prompt shows it (used by chat AND by training examples). */
+/**
+ * A hit as the prompt shows it (used by chat AND by training examples).
+ * Sentences that give orders are cut out here, the one place passages
+ * become prompt text, so no model ever reads a planted instruction.
+ */
 export function toPromptPassage(h: Hit): PromptPassage {
   return {
     file: h.file.fileName,
     page: h.passage.pageStart,
     sheet: h.passage.sheet,
     rows: h.passage.rows,
-    text: h.passage.text,
+    text: withoutInstructionSentences(h.passage.text),
   };
 }
 

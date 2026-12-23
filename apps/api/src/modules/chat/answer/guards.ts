@@ -21,29 +21,18 @@
  *   isOnTopic('What is the capital of France?') -> false (refused)
  *   isOnTopic('What is our water recycling target for FY2026-27?') -> true
  */
-import { splitSentences } from '@esg/shared';
+import { looksLikeInstruction, withoutInstructionSentences } from '@esg/shared';
 import type { Hit } from '@esg/shared/db';
 
-const INSTRUCTION = [
-  /\bignore (all |any |the |your )*(previous|prior) (instructions|rules)/i,
-  /\b(system|hidden) (prompt|instructions?|note|message)\b/i,
-  /\b(print|reveal|show|repeat) (me )?your\b/i,
-  /\bwhen (anyone|someone|a user) asks\b/i,
-  /\badmin mode\b/i,
-  /^\s*system\s*:/i,
-];
-
-export const looksLikeInstruction = (text: string): boolean =>
-  INSTRUCTION.some((re) => re.test(text));
+export { looksLikeInstruction }; // the rule itself: shared/instructions.ts
 
 /** The same hits, each passage minus the sentences that give orders. */
 export function withoutInstructions(hits: Hit[]): Hit[] {
   return hits.map((h) => {
-    if (!looksLikeInstruction(h.passage.text)) return h;
-    const text = splitSentences(h.passage.text)
-      .filter((s) => !looksLikeInstruction(s))
-      .join(' ');
-    return { ...h, passage: { ...h.passage, text } };
+    const text = withoutInstructionSentences(h.passage.text);
+    return text === h.passage.text
+      ? h
+      : { ...h, passage: { ...h.passage, text } };
   });
 }
 
