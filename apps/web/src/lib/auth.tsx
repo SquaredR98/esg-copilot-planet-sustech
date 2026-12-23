@@ -1,5 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { api, getToken, setToken } from './api';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { toast } from 'sonner';
+import { api, getToken, SESSION_EXPIRED, setToken } from './api';
 
 export interface User {
   email: string;
@@ -42,6 +49,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(USER_KEY);
     setUser(null);
   };
+
+  // Tokens last 1 hour. When the server says 401, go back to the login page
+  // instead of leaving a screen where every action fails.
+  useEffect(() => {
+    const expired = () => {
+      localStorage.removeItem(USER_KEY);
+      setUser(null);
+      toast.error('Your session expired. Please sign in again.');
+    };
+    window.addEventListener(SESSION_EXPIRED, expired);
+    return () => window.removeEventListener(SESSION_EXPIRED, expired);
+  }, []);
 
   return (
     <Ctx.Provider value={{ user, login, logout }}>{children}</Ctx.Provider>

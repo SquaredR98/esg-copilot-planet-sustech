@@ -48,19 +48,24 @@ export default function ChatPage() {
     [turns],
   );
 
-  const newConversation = async () => {
+  // Creates the conversation on the server. Does NOT clear the screen: on
+  // the first question it runs after the question is already shown.
+  const startConversation = async () => {
     const r = await api<{ conversationId: string }>('/api/conversations', {
       method: 'POST',
       json: {},
     });
     setConversationId(r.conversationId);
-    setTurns([]);
     return r.conversationId;
+  };
+  const newConversation = () => {
+    setConversationId(null);
+    setTurns([]);
   };
 
   const ask = useMutation({
     mutationFn: async (q: string) => {
-      const id = conversationId ?? (await newConversation());
+      const id = conversationId ?? (await startConversation());
       return api<ChatAnswer>(`/api/conversations/${id}/messages`, {
         method: 'POST',
         json: { question: q },
@@ -170,6 +175,21 @@ function AnswerCard({ a }: { a: ChatAnswer }) {
           </span>
         </div>
         <p className="whitespace-pre-wrap">{a.answer}</p>
+        {!!a.removedStatements?.length && (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">
+              {a.removedStatements.length} statement(s) removed: the sources did
+              not back them
+            </summary>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {a.removedStatements.map((s, i) => (
+                <li key={i} className="line-through">
+                  {s}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
 
         {a.sources.length > 0 && (
           <ol className="space-y-2 border-t pt-3 text-sm">

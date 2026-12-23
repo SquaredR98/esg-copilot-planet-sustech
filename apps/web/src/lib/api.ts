@@ -12,6 +12,7 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED = 'esg:session-expired';
 const TOKEN_KEY = 'esg.token';
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string | null) =>
@@ -34,7 +35,12 @@ export async function api<T = unknown>(
     ? await res.json()
     : await res.text();
   if (!res.ok) {
-    if (res.status === 401) setToken(null);
+    // Token expired or invalid (not a wrong password on the login form):
+    // tell the app, which signs out and shows the login page.
+    if (res.status === 401 && path !== '/api/auth/login') {
+      setToken(null);
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
     const msg =
       typeof data === 'object' && data && 'error' in data
         ? String((data as { error: unknown }).error)
