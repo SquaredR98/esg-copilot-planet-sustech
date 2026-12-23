@@ -22,21 +22,22 @@ const DIRECT: Record<string, string> = {
     'https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf',
   'GRI_BRSR_Linkage.pdf':
     'https://globalreporting.org/media/ioqnxtmx/sebi_brsb_gri_linkage_doc.pdf',
+  // links below checked on 23 Dec 2026 (each returned a real PDF / xlsx)
+  'GHG_Protocol_Corporate_Standard.pdf':
+    'https://ghgprotocol.org/sites/default/files/standards/ghg-protocol-revised.pdf',
+  'GHG_Protocol_Scope2_Guidance.pdf':
+    'https://ghgprotocol.org/sites/default/files/2023-03/Scope%202%20Guidance.pdf',
+  'GRI_305_Emissions_2016.pdf': 'https://globalreporting.org/pdf.ashx?id=12510',
+  // CEA's own page lists this as "User Guide – Version 22.0" (Aug 2026)
+  'CEA_CO2_Baseline_User_Guide_v22.pdf':
+    'https://cea.nic.in/api/cdm-report-version/view-pdf/en/82',
+  'UK_GHG_Conversion_Factors_2025_Condensed.xlsx':
+    'https://assets.publishing.service.gov.uk/media/6846a4e6d25e6f6afd4c0180/ghg-conversion-factors-2025-condensed-set.xlsx',
 };
 
 const MANUAL: Record<string, string> = {
-  'GHG_Protocol_Corporate_Standard.pdf':
-    'https://ghgprotocol.org/corporate-standard',
-  'GHG_Protocol_Scope2_Guidance.pdf':
-    'https://ghgprotocol.org/scope-2-guidance',
-  'GRI_305_Emissions_2016.pdf':
-    'https://www.globalreporting.org/publications/documents/english/gri-305-emissions-2016/',
   'EPA_Emission_Factors_Hub.xlsx':
     'https://www.epa.gov/climateleadership/ghg-emission-factors-hub',
-  'UK_Conversion_Factors_Condensed.xlsx':
-    'https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting',
-  'CEA_CO2_Baseline_Database.pdf':
-    'https://cea.nic.in/cdm-co2-baseline-database/?lang=en',
 };
 
 await mkdir(OUT, { recursive: true });
