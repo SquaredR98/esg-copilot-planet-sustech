@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
-import { chunkUnit, stripHeadersFooters } from './cleaning.js';
-import { parseFile } from './parsers.js';
+import { chunkUnit } from './clean/chunk-unit.js';
+import { stripHeadersFooters } from './clean/strip-headers-footers.js';
+import { parseFile } from './parse/parse-file.js';
 
 describe('parseFile', () => {
   // one unit per row; the header travels with each value; Excel row numbers

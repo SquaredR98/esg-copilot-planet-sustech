@@ -31,7 +31,7 @@
   ],
   "overrides": [
     {
-      "files": ["apps/api/src/**/*.ts"],
+      "files": ["apps/api/src/**/*.ts", "apps/worker/src/ingest/**/*.ts"],
       "rules": {
         "max-lines": [
           "error",

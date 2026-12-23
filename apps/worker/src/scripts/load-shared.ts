@@ -10,7 +10,7 @@ import path from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { env } from '@esg/shared';
 import { db, sourceFile } from '@esg/shared/db';
-import { ingestFile } from '../ingest/ingest.js';
+import { ingestFile } from '../ingest/index.js';
 
 const DIR = path.resolve(import.meta.dirname, '../../../../data/public');
 const MIME: Record<string, string> = {

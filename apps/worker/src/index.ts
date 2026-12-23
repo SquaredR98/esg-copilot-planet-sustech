@@ -13,7 +13,7 @@ import {
   sourceFile,
 } from '@esg/shared/db';
 import { generateExamples, type GenerateJob } from './examples/generate.js';
-import { ingestFile } from './ingest/ingest.js';
+import { ingestFile } from './ingest/index.js';
 
 const boss = new PgBoss(env().DATABASE_URL);
 boss.on('error', (e) => console.error('pg-boss error', e));
