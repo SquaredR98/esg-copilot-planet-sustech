@@ -34,7 +34,7 @@ export default function ExamplesPage() {
           'Questions and answers generated from your documents (or ' +
           'uploaded by you), each with ' +
           'its source and exact quote. Review them before training: the ' +
-          'model learns exactly what is approved here.'
+          'model learns from every example that is not removed.'
         }
       />
       {(hasNoDataset || (detail && !version)) && (

@@ -49,7 +49,8 @@ def run_job(conn, job):
     gguf = adapter_dir / "model-q8_0.gguf"
     hours = (time.time() - t0) / 3600
     record_success(conn, job, name, gguf, Jsonb(meta), logs, hours)
-    # TODO: queue the Node 'evaluate' job (base vs previous vs new)
+    # No test job to queue: the API's test worker finds this new draft
+    # within 30 s and tests it (apps/api/src/modules/evaluation/test-worker.ts)
 
 
 def mark_cancelled(conn, job_id, logs):

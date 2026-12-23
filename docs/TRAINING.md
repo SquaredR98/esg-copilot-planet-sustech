@@ -171,18 +171,26 @@ published v3 add-on and its metadata are committed in
 [`models/org01-esg-v3/`](../models/org01-esg-v3/README.md), and its
 training data in `data/training/org01-esg-v3.train.jsonl`:
 
-| File                        | Size   | What                                                |
-| --------------------------- | ------ | --------------------------------------------------- |
-| `adapter_model.safetensors` | 35 MB  | the trained LoRA add-on (v3 sha256 `f4e854d1f5b8…`) |
-| `adapter_config.json`       | small  | LoRA settings                                       |
-| `train_meta.json`           | small  | everything in the table above                       |
-| `model-q8_0.gguf`           | 1.6 GB | base + add-on merged, 8-bit, for Ollama             |
-| `Modelfile`                 | small  | `FROM ./model-q8_0.gguf` + chat template            |
+| File                        | Size  | What                                                |
+| --------------------------- | ----- | --------------------------------------------------- |
+| `adapter_model.safetensors` | 35 MB | the trained LoRA add-on (v3 sha256 `f4e854d1f5b8…`) |
+| `adapter_config.json`       | small | LoRA settings                                       |
+| `train_meta.json`           | small | everything in the table above                       |
+
+`training/publish_to_ollama.py` also writes these two next to the add-on
+in `artifacts/adapters/<version>/` (not committed: too large):
+
+| File              | Size   | What                                                        |
+| ----------------- | ------ | ----------------------------------------------------------- |
+| `model-q8_0.gguf` | 1.6 GB | base + add-on merged, 8-bit, for Ollama                     |
+| `Modelfile`       | 1 line | `FROM ./model-q8_0.gguf` (the template comes from the GGUF) |
 
 Ollama (0.40+) no longer loads LoRA add-ons ("LoRA adapters are no longer
 supported"), so each version is served as a merged 1.6 GB copy
-(`training/publish_to_ollama.py`: merge, convert to GGUF, check the sha256
-against the registry, `ollama create`). In production the add-on would be
+(`training/publish_to_ollama.py`: merge, convert to GGUF, `ollama create`;
+it can also check the GGUF's sha256 with `--expected-sha256`, but the
+trainer loop does not pass it yet, so the automatic flow skips that
+check). In production the add-on would be
 served on a shared base instead (vLLM multi-LoRA, see SCALING.md).
 I stayed on Ollama for this build because chat and embeddings already
 ran on it and a second model server would not fit in 8 GB of GPU memory
