@@ -31,7 +31,11 @@
   ],
   "overrides": [
     {
-      "files": ["apps/api/src/**/*.ts", "apps/worker/src/**/*.ts"],
+      "files": [
+        "apps/api/src/**/*.ts",
+        "apps/worker/src/**/*.ts",
+        "packages/shared/src/**/*.ts"
+      ],
       "rules": {
         "max-lines": [
           "error",
