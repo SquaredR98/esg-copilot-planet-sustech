@@ -4,7 +4,7 @@
  * Called by: jobs.service.ts, start-training.service.ts.
  * Calls: Drizzle.
  *
- * A job's life: queued (row inserted here) -> running (training/trainer.py
+ * A job's life: queued (row inserted here) -> running (training/trainer/
  *   on the GPU PC picks it up; there is no queue message, it polls this
  *   table) -> done / failed, or cancelled (cancelJob below; the trainer
  *   sees it within 2 s and stops without publishing).

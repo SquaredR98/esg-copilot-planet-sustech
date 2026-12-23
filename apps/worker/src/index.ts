@@ -1,7 +1,7 @@
 /**
  * Node background worker (app machine): ingest, example generation, evaluation.
  * Training is handled by the Python trainer on the GPU PC
- * (training/trainer.py).
+ * (training/trainer/).
  */
 import { PgBoss } from 'pg-boss';
 import { eq, sql } from 'drizzle-orm';

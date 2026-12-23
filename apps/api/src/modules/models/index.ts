@@ -10,7 +10,7 @@
  *   quality-gate.ts        isWorse: the rule, with examples
  *   models.repository.ts   SQL for model_version
  *
- * Where models come from: training/trainer.py inserts a DRAFT
+ * Where models come from: training/trainer/ inserts a DRAFT
  * model_version after a successful run (see the training module).
  */
 export { modelsRouter } from './models.routes.js';

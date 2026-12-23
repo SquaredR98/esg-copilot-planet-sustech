@@ -16,7 +16,7 @@
  *                 '3f9c2a7e-…')
  *   -> { jobId, status: 'queued',
  *        estimate: { examples: 35, hours: 0.01, usd: 0 } }
- *   Nothing is sent to a queue: training/trainer.py on the GPU PC polls
+ *   Nothing is sent to a queue: training/trainer/ on the GPU PC polls
  *   training_job for status 'queued' rows.
  */
 import { env, estimateTraining, PRESETS } from '@esg/shared';

@@ -12,7 +12,7 @@
  *   readiness.repository.ts     SQL: usable examples, GPU quota
  *   training.schemas.ts         request shapes
  *
- * Who trains: training/trainer.py on the GPU PC polls training_job for
+ * Who trains: training/trainer/ on the GPU PC polls training_job for
  * 'queued' rows, exports the train-split examples (prompt + target) to
  * JSONL, runs training/train_lora.py (Qwen2.5-1.5B + LoRA, 4-bit), copies
  * progress/loss back into the row every 2 s, then registers the adapter in

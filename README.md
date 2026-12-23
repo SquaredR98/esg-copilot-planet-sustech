@@ -22,7 +22,7 @@ Chat ─▶ search (customer + access-group filter in SQL) ─▶ model (shared 
 | `apps/api`        | TypeScript | Express API (modules: auth, data, examples, training, models, chat, admin); OpenAPI at `/docs`                                 |
 | `apps/worker`     | TypeScript | pg-boss jobs: ingest (PDF/DOCX/XLSX/CSV parsing), example generation, evaluation                                               |
 | `apps/web`        | React      | Vite + shadcn/ui: chat, training studio, admin                                                                                 |
-| `training/`       | Python     | LoRA training (`train_lora.py`), GPU trainer loop (`trainer.py`), Ollama registration (`publish_to_ollama.py`)                 |
+| `training/`       | Python     | LoRA training (`train_lora.py`), GPU trainer loop (`trainer/`), Ollama registration (`publish_to_ollama.py`)                   |
 | `loadtest/`       | k6 (JS)    | Load test                                                                                                                      |
 
 **Why Python for training only:** LoRA training needs PyTorch + Hugging Face PEFT/TRL; there is no

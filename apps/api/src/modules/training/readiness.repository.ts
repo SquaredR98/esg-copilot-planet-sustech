@@ -14,7 +14,7 @@ import { customer, db, trainingExample } from '@esg/shared/db';
 
 const ex = trainingExample;
 
-/** Exactly what training/trainer.py exports: train split, not removed. */
+/** Exactly what training/trainer/ exports: train split, not removed. */
 export async function countTrainable(datasetVersionId: string) {
   const [row] = await db()
     .select({ n: sql<number>`count(*)::int` })

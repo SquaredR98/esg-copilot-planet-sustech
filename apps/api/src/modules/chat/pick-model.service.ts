@@ -9,7 +9,7 @@
  *   pickModel('org01') -> { id: 'base', baseModel: 'qwen2.5:1.5b-instruct',
  *     addonUri: null, … }   modelName: 'qwen2.5:1.5b-instruct'
  *   after org01 publishes org01-esg-v1: pickModel('org01') -> that one,
- *     modelName 'org01-esg-v1' (training/trainer.py registers each adapter
+ *     modelName 'org01-esg-v1' (training/trainer/ registers each adapter
  *     in Ollama under the same name as its model_version id)
  *   pickModel('org01', 'org02-esg-v1') -> HttpError 404
  */
