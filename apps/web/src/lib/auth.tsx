@@ -5,6 +5,8 @@ export interface User {
   email: string;
   role: 'admin' | 'analyst';
   customerId: string;
+  customerName: string;
+  accessGroups: string[];
 }
 
 interface AuthCtx {
@@ -19,7 +21,10 @@ const USER_KEY = 'esg.user';
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {
     const raw = localStorage.getItem(USER_KEY);
-    return raw && getToken() ? (JSON.parse(raw) as User) : null;
+    if (!raw || !getToken()) return null;
+    const u = JSON.parse(raw) as Partial<User>;
+    // Saved by an older version without these fields: sign in again.
+    return u.customerName && u.accessGroups ? (u as User) : null;
   });
 
   const login = async (email: string, password: string) => {

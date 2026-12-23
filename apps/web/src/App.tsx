@@ -1,94 +1,36 @@
-import { Leaf, LogOut } from 'lucide-react';
-import { Navigate, NavLink, Route, Routes } from 'react-router';
-import { Button } from '@/components/ui/button';
+import { Navigate, Route, Routes } from 'react-router';
+import { AppShell } from './components/layout/AppShell';
 import { useAuth } from './lib/auth';
-import { cn } from './lib/utils';
-import AdminPage from './pages/Admin';
+import ActivityPage from './pages/admin/Activity';
+import OverviewPage from './pages/admin/Overview';
 import ChatPage from './pages/Chat';
 import LoginPage from './pages/Login';
-import StudioPage from './pages/Studio';
+import DataPage from './pages/studio/Data';
+import ExamplesPage from './pages/studio/Examples';
+import ModelsPage from './pages/studio/Models';
+import TrainingPage from './pages/studio/Training';
 
 export default function App() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   if (!user) return <LoginPage />;
-
-  const links = [
-    { to: '/chat', label: 'Chat' },
-    ...(user.role === 'admin'
-      ? [
-          { to: '/studio', label: 'Training Studio' },
-          { to: '/admin', label: 'Admin' },
-        ]
-      : []),
-  ];
+  const admin = user.role === 'admin';
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <header
-        className={cn(
-          'flex items-center gap-6 px-6 py-3',
-          'bg-primary text-primary-foreground',
+    <AppShell>
+      <Routes>
+        <Route path="/chat" element={<ChatPage />} />
+        {admin && (
+          <>
+            <Route path="/studio/data" element={<DataPage />} />
+            <Route path="/studio/examples" element={<ExamplesPage />} />
+            <Route path="/studio/training" element={<TrainingPage />} />
+            <Route path="/studio/models" element={<ModelsPage />} />
+            <Route path="/admin/overview" element={<OverviewPage />} />
+            <Route path="/admin/activity" element={<ActivityPage />} />
+          </>
         )}
-      >
-        <span className="flex items-center gap-2 font-heading font-semibold">
-          <Leaf className="size-4" /> ESG Knowledge Copilot
-        </span>
-        <nav className="flex gap-1">
-          {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              className={({ isActive }) =>
-                cn(
-                  'rounded-md px-3 py-1.5 text-sm',
-                  isActive
-                    ? 'bg-primary-foreground/15 font-medium'
-                    : cn(
-                        'text-primary-foreground/70',
-                        'hover:text-primary-foreground',
-                      ),
-                )
-              }
-            >
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div
-          className={cn(
-            'ml-auto flex items-center gap-3',
-            'text-sm text-primary-foreground/80',
-          )}
-        >
-          <span>
-            {user.email} · {user.customerId} · {user.role}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={logout}
-            aria-label="Log out"
-            className={cn(
-              'hover:bg-primary-foreground/10',
-              'hover:text-primary-foreground',
-            )}
-          >
-            <LogOut />
-          </Button>
-        </div>
-      </header>
-      <main className="flex-1">
-        <Routes>
-          <Route path="/chat" element={<ChatPage />} />
-          {user.role === 'admin' && (
-            <Route path="/studio" element={<StudioPage />} />
-          )}
-          {user.role === 'admin' && (
-            <Route path="/admin" element={<AdminPage />} />
-          )}
-          <Route path="*" element={<Navigate to="/chat" replace />} />
-        </Routes>
-      </main>
-    </div>
+        <Route path="*" element={<Navigate to="/chat" replace />} />
+      </Routes>
+    </AppShell>
   );
 }

@@ -38,7 +38,11 @@ export default function ChatPage() {
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(
-    () => bottom.current?.scrollIntoView({ behavior: 'smooth' }),
+    // Braces: return nothing. Newer browsers return a Promise from
+    // scrollIntoView, and React would take that for a clean-up function.
+    () => {
+      bottom.current?.scrollIntoView({ behavior: 'smooth' });
+    },
     // Not read inside: the effect must RUN whenever a new turn arrives.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
     [turns],
