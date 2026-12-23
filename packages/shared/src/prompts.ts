@@ -35,6 +35,11 @@ export const SYSTEM_PROMPT = [
   'For any status other than "answered", "citations" is [].',
 ].join('\n');
 
+/** Fixed replies: chat shows them, and training examples teach them. */
+export const NOT_FOUND_TEXT = 'I could not find this in the trained data.';
+export const OFF_TOPIC_TEXT =
+  "I can only help with ESG and your organisation's documents.";
+
 export interface PromptPassage {
   file: string;
   page?: number | null;

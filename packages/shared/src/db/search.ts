@@ -4,11 +4,19 @@
  * accidentally use.
  */
 import { and, cosineDistance, eq, inArray, or, sql } from 'drizzle-orm';
-import { embed, env } from '@esg/shared';
-import { db, passage, sourceFile } from '@esg/shared/db';
-import type { Principal } from './auth.js';
+import { env } from '../env.js';
+import { embed } from '../ollama.js';
+import type { PromptPassage } from '../prompts.js';
+import { db } from './index.js';
+import { passage, sourceFile } from './schema.js';
 
-export function visiblePassages(p: Principal) {
+/** Who is searching: only these two fields decide what they may see. */
+export interface SearchScope {
+  customerId: string;
+  accessGroups: string[];
+}
+
+export function visiblePassages(p: SearchScope) {
   return and(
     or(
       eq(passage.customerId, p.customerId),
@@ -20,7 +28,7 @@ export function visiblePassages(p: Principal) {
 
 export type Hit = Awaited<ReturnType<typeof search>>[number];
 
-export async function search(p: Principal, query: string, k = 6) {
+export async function search(p: SearchScope, query: string, k = 6) {
   const [qv] = await embed([query], 'query');
   const dist = cosineDistance(passage.embedding, qv!);
   // TODO: hybrid search — add Postgres full-text (ts_rank) and merge with
@@ -33,4 +41,15 @@ export async function search(p: Principal, query: string, k = 6) {
     .where(and(visiblePassages(p), eq(sourceFile.deleted, false)))
     .orderBy(dist)
     .limit(k);
+}
+
+/** A hit as the prompt shows it (used by chat AND by training examples). */
+export function toPromptPassage(h: Hit): PromptPassage {
+  return {
+    file: h.file.fileName,
+    page: h.passage.pageStart,
+    sheet: h.passage.sheet,
+    rows: h.passage.rows,
+    text: h.passage.text,
+  };
 }

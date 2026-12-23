@@ -8,7 +8,6 @@ import { z } from 'zod';
 import {
   env,
   estimateTraining,
-  ExamplePatch,
   PRESETS,
   PublishRequest,
   StartTrainingRequest,
@@ -67,32 +66,6 @@ export const studioRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(eq(trainingExample.datasetVersionId, dv.id))
         .limit(50);
       return { ...dv, examples };
-    },
-  );
-
-  app.patch(
-    '/api/examples/:id',
-    {
-      onRequest: app.requireAdmin,
-      schema: {
-        params: z.object({ id: z.string() }),
-        body: ExamplePatch,
-        tags: ['studio'],
-      },
-    },
-    async (req, reply) => {
-      const res = await db()
-        .update(trainingExample)
-        .set(req.body)
-        .where(
-          and(
-            eq(trainingExample.id, req.params.id),
-            eq(trainingExample.customerId, req.principal.customerId),
-          ),
-        )
-        .returning({ id: trainingExample.id });
-      if (res.length === 0) return reply.code(404).send({ error: 'not found' });
-      return { ok: true };
     },
   );
 

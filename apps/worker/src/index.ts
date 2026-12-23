@@ -4,9 +4,15 @@
  * (training/trainer.py).
  */
 import { PgBoss } from 'pg-boss';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { env, QUEUES } from '@esg/shared';
-import { db, refreshVersions, sourceFile } from '@esg/shared/db';
+import {
+  datasetVersion,
+  db,
+  refreshVersions,
+  sourceFile,
+} from '@esg/shared/db';
+import { generateExamples, type GenerateJob } from './examples/generate.js';
 import { ingestFile } from './ingest/ingest.js';
 
 const boss = new PgBoss(env().DATABASE_URL);
@@ -45,10 +51,23 @@ await boss.work<{ fileId: string; datasetId: string }>(
   },
 );
 
-await boss.work(QUEUES.generateExamples, async () => {
-  throw new Error(
-    'TODO Day 2: generate Q&A examples (src/examples/generate.ts)',
-  );
+await boss.work<GenerateJob>(QUEUES.generateExamples, async ([job]) => {
+  const data = job!.data;
+  try {
+    const r = await generateExamples(data);
+    console.log('examples', data.datasetVersionId, r);
+    return r;
+  } catch (e) {
+    // Shown on the Examples page instead of a spinner that never ends.
+    await db()
+      .update(datasetVersion)
+      .set({
+        generation: sql`coalesce(${datasetVersion.generation}, '{}'::jsonb) ||
+          ${JSON.stringify({ state: 'failed', error: publicError(e) })}::jsonb`,
+      })
+      .where(eq(datasetVersion.id, data.datasetVersionId));
+    throw e;
+  }
 });
 
 await boss.work(QUEUES.evaluate, async () => {

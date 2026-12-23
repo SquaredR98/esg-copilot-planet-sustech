@@ -52,9 +52,14 @@ export const StartTrainingRequest = z.object({
 });
 
 export const ExamplePatch = z.object({
-  question: z.string().optional(),
-  answer: z.string().optional(),
+  question: z.string().trim().min(5).max(500).optional(),
+  answer: z.string().trim().min(1).max(2000).optional(),
   status: z.enum(['kept', 'removed', 'approved']).optional(),
+});
+
+export const GenerateExamplesRequest = z.object({
+  count: z.union([z.literal(20), z.literal(40), z.literal(80)]),
+  includeLibrary: z.boolean().default(false),
 });
 
 export const PublishRequest = z.object({

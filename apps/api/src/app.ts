@@ -17,6 +17,7 @@ import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { chatRoutes } from './routes/chat.js';
 import { dataRoutes } from './routes/data.js';
+import { exampleRoutes } from './routes/examples.js';
 import { fileRoutes } from './routes/files.js';
 import { studioRoutes } from './routes/studio.js';
 
@@ -75,6 +76,7 @@ export async function buildApp() {
   await app.register(adminRoutes);
   await app.register(fileRoutes);
   await app.register(dataRoutes);
+  await app.register(exampleRoutes);
   await app.register(studioRoutes);
   await app.register(chatRoutes);
   return app;

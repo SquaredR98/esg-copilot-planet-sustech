@@ -17,6 +17,8 @@ import {
   chat,
   LLMUnavailable,
   MODEL_REPLY_SCHEMA,
+  NOT_FOUND_TEXT,
+  OFF_TOPIC_TEXT,
   parseModelReply,
   quoteInPassage,
   type ChatAnswer,
@@ -24,9 +26,8 @@ import {
   type Source,
 } from '@esg/shared';
 import type { Principal } from '../auth.js';
-import { search, type Hit } from '../search.js';
+import { search, toPromptPassage, type Hit } from '@esg/shared/db';
 
-export const NOT_FOUND_TEXT = 'I could not find this in the trained data.';
 // below this, retrieval counts as empty -> not_found (tune on the test set)
 const MIN_RELEVANCE = 0.35;
 
@@ -53,13 +54,7 @@ export async function answer(a: Args): Promise<ChatAnswer> {
   if (hits.length === 0)
     return { ...base, answer: NOT_FOUND_TEXT, status: 'not_found' };
 
-  const ctx = hits.map((h) => ({
-    file: h.file.fileName,
-    page: h.passage.pageStart,
-    sheet: h.passage.sheet,
-    rows: h.passage.rows,
-    text: h.passage.text,
-  }));
+  const ctx = hits.map(toPromptPassage);
 
   let raw: string;
   try {
@@ -95,7 +90,7 @@ export async function answer(a: Args): Promise<ChatAnswer> {
   if (reply.status === 'off_topic') {
     return {
       ...base,
-      answer: "I can only help with ESG and your organisation's documents.",
+      answer: OFF_TOPIC_TEXT,
       status: 'refused',
     };
   }

@@ -53,6 +53,18 @@ export const appUser = pgTable('app_user', {
   createdAt: createdAt(),
 });
 
+/** Progress of "generate examples" for one dataset version. */
+export type Generation = {
+  state: 'queued' | 'running' | 'done' | 'failed';
+  total: number; // examples asked for
+  done: number; // passages / questions tried so far
+  kept: number;
+  dropped: Record<string, number>; // reason -> count
+  error?: string;
+  startedAt?: string;
+  finishedAt?: string;
+};
+
 /** What reading one file found. Versions add these up. */
 export type FileSummary = {
   pages?: number;
@@ -98,6 +110,8 @@ export const datasetVersion = pgTable(
     })
       .default('processing')
       .notNull(),
+    /** Example generation progress, written by the worker. */
+    generation: jsonb('generation').$type<Generation>(),
     createdAt: createdAt(),
   },
   (t) => [index().on(t.customerId), uniqueIndex().on(t.datasetId, t.version)],
@@ -188,6 +202,12 @@ export const trainingExample = pgTable(
      * as-is, so the prompt is defined in one place.
      */
     prompt: jsonb('prompt').$type<{ role: string; content: string }[]>(),
+    /** The exact reply the model learns (JSON string, see examples.ts). */
+    target: text('target'),
+    /** Passages shown as sources, in order: rebuilds the prompt on edit. */
+    contextIds: jsonb('context_ids').$type<string[]>().default([]).notNull(),
+    /** Which source (1-based) proves the answer; null for non-qa kinds. */
+    sourceNo: integer('source_no'),
     createdAt: createdAt(),
   },
   (t) => [index().on(t.datasetVersionId), index().on(t.customerId)],
