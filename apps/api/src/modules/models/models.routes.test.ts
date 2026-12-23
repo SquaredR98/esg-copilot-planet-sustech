@@ -1,7 +1,7 @@
 /**
  * What: the models module: list, publish refusals, and the gate rule.
- * Never publishes: org01 has no trained model yet (23 Dec 2026), only the
- *   shared base model, which no organisation may publish.
+ * The test database has only the shared base model, which no
+ *   organisation may publish.
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';

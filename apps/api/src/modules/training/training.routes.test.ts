@@ -1,9 +1,8 @@
 /**
- * What: the training module's URLs, against the real database.
+ * What: the training module's URLs, against the test database.
  * Never starts a real job (the GPU trainer would pick it up): every start
  *   request here is one that must be refused. The happy path is checked
  *   with a real training run from the Training page.
- * Side effects: an org02 dataset "test …" with one empty version.
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -12,22 +11,28 @@ import {
   as,
   ORG01_ADMIN,
   ORG01_ANALYST,
-  ORG01_V3,
   ORG02_ADMIN,
 } from '../../test/tokens.js';
+import {
+  ORG01_VERSION as ORG01_V3,
+  TRAINABLE_EXAMPLES,
+} from '../../test/fixtures.js';
 
 const app = createApp();
 const estimate = (v: string, preset: string) =>
   `/api/training-estimate?datasetVersionId=${v}&preset=${preset}`;
 
 describe('estimate', () => {
-  it('org01 v3: 35 usable examples; standard = 2 epochs', async () => {
+  it('usable examples counted; standard = 2 epochs', async () => {
     const h = as(ORG01_ADMIN);
     const quick = await request(app).get(estimate(ORG01_V3, 'quick')).set(h);
-    expect(quick.body).toMatchObject({ trainable: 35, minimum: 10 });
-    expect(quick.body.estimate.examples).toBe(35);
+    expect(quick.body).toMatchObject({
+      trainable: TRAINABLE_EXAMPLES,
+      minimum: 10,
+    });
+    expect(quick.body.estimate.examples).toBe(TRAINABLE_EXAMPLES);
     const std = await request(app).get(estimate(ORG01_V3, 'standard')).set(h);
-    expect(std.body.estimate.examples).toBe(70);
+    expect(std.body.estimate.examples).toBe(2 * TRAINABLE_EXAMPLES);
   });
 
   it('analyst -> 403, other org -> 404, bad preset -> 400', async () => {

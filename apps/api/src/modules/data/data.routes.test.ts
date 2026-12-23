@@ -1,18 +1,13 @@
 /**
- * What: the data module's URLs end to end, against the real database.
- * Needs: Postgres up (seeded demo users). Uses org02 for anything it
- *   creates, so org01's real dataset is never touched.
- * Side effects: each run adds an org02 dataset "test …", queues one ingest
- *   job (the worker reads the file if it is running) and writes activity
- *   log rows (file.upload, file.delete).
+ * What: the data module's URLs end to end, against the test database
+ *   (test/fixtures.ts). Uploads go to artifacts/test-uploads; the ingest
+ *   jobs they queue stay in the test database, where no worker listens.
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
+import { ORG01_DATASET, ORG01_FILE } from '../../test/fixtures.js';
 import { as, ORG01_ANALYST, ORG02_ADMIN } from '../../test/tokens.js';
-
-const ORG01_DATASET = 'ds_61d74b93d4af';
-const ORG01_FILE = 'f_908e9356ce0d';
 
 const app = createApp();
 

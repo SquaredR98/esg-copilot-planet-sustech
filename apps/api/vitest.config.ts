@@ -1,7 +1,10 @@
-// Tests read settings (JWT_SECRET, DATABASE_URL, DEMO_PASSWORD) from the
-// repo's .env, like the dev server does.
+// global-setup.ts rebuilds the esg_test database once per run; load-env.ts
+// points every test file at it (never at the real demo database).
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  test: { setupFiles: ['./src/test/load-env.ts'] },
+  test: {
+    globalSetup: ['./src/test/global-setup.ts'],
+    setupFiles: ['./src/test/load-env.ts'],
+  },
 });

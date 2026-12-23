@@ -1,9 +1,8 @@
 /**
- * What: the chat URLs end to end, against the real database.
+ * What: the chat URLs end to end, against the test database.
  * Needs: Postgres up; Ollama up for the "capital of France" test (the
  *   question is embedded for the search, but the model is never asked: the
  *   relevance gate stops it first).
- * Side effects: new org01 conversations with their messages.
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';

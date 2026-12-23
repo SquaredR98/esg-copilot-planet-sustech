@@ -1,15 +1,13 @@
 /**
- * What: POST /api/auth/login end to end, against the real database.
- * Needs: Postgres up and DEMO_PASSWORD in .env (the seeded demo users).
- * Side effect: each run adds rows to the activity log (login, login_failed),
- *   just like a person trying to sign in would.
+ * What: POST /api/auth/login end to end, against the test database
+ *   (users and password from test/fixtures.ts).
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
+import { PASSWORD } from '../../test/fixtures.js';
 import { verifyToken } from './index.js';
 
-const PASSWORD = process.env.DEMO_PASSWORD ?? '';
 const INVALID = { error: 'Invalid email or password' };
 const login = (app: ReturnType<typeof createApp>, body: unknown) =>
   request(app)

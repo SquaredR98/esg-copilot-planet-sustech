@@ -1,6 +1,9 @@
-/** Loads ../../.env into process.env before tests (Node 22 built-in). */
-try {
-  process.loadEnvFile('../../.env');
-} catch {
-  // no .env (e.g. CI sets the variables itself)
-}
+/**
+ * What: runs before every API test file (vitest setupFiles). Reads .env
+ *   (JWT_SECRET, OLLAMA_URL, …) and then points DATABASE_URL and UPLOAD_DIR
+ *   at the test database and folder that test/global-setup.ts prepared.
+ */
+import { loadDotEnv, switchToTestEnv } from './test-env.js';
+
+loadDotEnv();
+switchToTestEnv();

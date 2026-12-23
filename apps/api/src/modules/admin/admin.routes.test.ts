@@ -1,5 +1,6 @@
 /**
- * What: the admin URLs against the real database (read only).
+ * What: the admin URLs against the test database (read only; the 4
+ *   seeded login rows make paging testable from the first run).
  */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
