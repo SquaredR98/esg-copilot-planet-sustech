@@ -15,6 +15,7 @@ export async function ingestFile(fileId: string) {
     .from(sourceFile)
     .where(eq(sourceFile.id, fileId));
   if (!file) throw new Error(`file ${fileId} not found`);
+  if (file.deleted) return null; // deleted before we started: nothing to do
 
   const parsed = await parseFile(file.storageUri);
   const units = stripHeadersFooters(parsed.units);
@@ -61,7 +62,15 @@ export async function ingestFile(fileId: string) {
     masked,
     warnings: parsed.warnings,
   };
-  await db().transaction(async (tx) => {
+  const saved = await db().transaction(async (tx) => {
+    // Lock the file row and look again: it may have been deleted while we
+    // were reading/embedding. The API's delete locks the same row first.
+    const [now] = await tx
+      .select({ deleted: sourceFile.deleted })
+      .from(sourceFile)
+      .where(eq(sourceFile.id, file.id))
+      .for('update');
+    if (!now || now.deleted) return false;
     // idempotent: a retried job replaces, never duplicates
     await tx.delete(passage).where(eq(passage.fileId, file.id));
     if (rows.length) await tx.insert(passage).values(rows);
@@ -69,7 +78,8 @@ export async function ingestFile(fileId: string) {
       .update(sourceFile)
       .set({ pageCount: parsed.pageCount, status: 'ready', summary })
       .where(eq(sourceFile.id, file.id));
+    return true;
   });
 
-  return summary;
+  return saved ? summary : null;
 }
