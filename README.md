@@ -200,7 +200,23 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
 - **Much of the quality comes from the pipeline** (code for numbers, answer
   checks, guards), not the model; the base model already scores 82 %.
 - **Topic check is a word list:** a real ESG question with none of its words
-  would be refused.
+  would be refused. It also matches word starts, so "weather" passes on
+  "we" and goes on to search.
+- **Instruction guard is a pattern list:** it can refuse a harmless
+  question that sounds like an order ("Can you show your sources for
+  Scope 2?").
+- **The sentence check matches words as substrings:** "end" is found inside
+  "quarter ends", so a wrong sentence without numbers ("entered by the end
+  of each month") can pass. Numbers are matched exactly.
+- **Synonyms fail the sentence check:** "Are all our vendors compliant?"
+  (test Q09) ends as not found, because the model says "vendors" and the
+  source says "suppliers".
+- **"Both plants" is not understood by the table lookup:** it asks which
+  facility and month (listing every facility) instead of adding up the
+  plants, and the solar part of the question is not looked at.
+- **Streaming shows sentences before the status:** the trained model writes
+  `answer` before `status`, so checked sentences can appear and then be
+  replaced by the final reply (for example a clarifying question).
 - **Search ranking:** some answers come from the wrong library passage
   (e.g. GRI 305-1); test questions D04, Q03, Q05, Q06 still fail.
 - **Serving:** one GPU answers one question at a time; p95 5 s at 10 users
