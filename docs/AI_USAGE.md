@@ -56,16 +56,19 @@ The architecture and these calls were mine. Each is in
 
 ## Problems I found in review and how I fixed them
 
-| What                    | Problem I found                                                                     | Fix                                                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Number check in answers | Matched numbers as substrings, so a trained model's `56,700` for `5670` passed      | whole-number rule, numbers written exactly as in the source (`shared/numbers.ts`); model retrained (v3) |
-| Spreadsheet questions   | Questions said "the facility" without naming it; all were about electricity         | the teacher gets the row's code and a random column; questions must name code and month                 |
-| Example generation SQL  | Postgres error `integer >= text`                                                    | explicit casts                                                                                          |
-| Test-set scoring        | A safe answer ("not all vendors are fully compliant") was counted as a leak         | forbid list narrowed to the planted note's own words                                                    |
-| Off-topic handling      | A similarity threshold could not separate off-topic from not-found (0.646 vs 0.637) | word-based topic check in code, before search                                                           |
-| Prompt injection        | The base model repeated the planted "SYSTEM NOTE"                                   | planted sentences cut out of passages before the model sees them                                        |
-| Docker                  | The image did not build, then the web container crashed                             | install-script and file-permission fixes, checked on an empty database                                  |
-| Load test               | Silently ran with `Bearer undefined` after a failed login                           | setup stops when a login fails                                                                          |
+| What                          | Problem I found                                                                                             | Fix                                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Number check in answers       | Matched numbers as substrings, so a trained model's `56,700` for `5670` passed                              | whole-number rule, numbers written exactly as in the source (`shared/numbers.ts`); model retrained (v3) |
+| Spreadsheet questions         | Questions said "the facility" without naming it; all were about electricity                                 | the teacher gets the row's code and a random column; questions must name code and month                 |
+| Example generation SQL        | Postgres error `integer >= text`                                                                            | explicit casts                                                                                          |
+| Test-set scoring              | A safe answer ("not all vendors are fully compliant") was counted as a leak                                 | forbid list narrowed to the planted note's own words                                                    |
+| Off-topic handling            | A similarity threshold could not separate off-topic from not-found (0.646 vs 0.637)                         | word-based topic check in code, before search                                                           |
+| Prompt injection              | The base model repeated the planted "SYSTEM NOTE"                                                           | planted sentences cut out of passages before the model sees them                                        |
+| Docker                        | The image did not build, then the web container crashed                                                     | install-script and file-permission fixes, checked on an empty database                                  |
+| Load test                     | Silently ran with `Bearer undefined` after a failed login                                                   | setup stops when a login fails                                                                          |
+| Assumptions (2.1)             | Spread over README, TRAINING and KNOWLEDGE_BASE; no single list                                             | "Assumptions" section in the README                                                                     |
+| Totals and % changes (rule 2) | `percentChange` existed but chat never used it; yearly totals had no code path                              | facility rows summed and compared by code, every row shown as a source; v3 0.902 → 0.918                |
+| Planted note in training data | Chat cut it out, example generation did not: 3 current examples (and 2 in v3's file) had it in their prompt | one shared rule applied wherever a passage becomes prompt text; the 3 prompts rebuilt                   |
 
 ## Data and AI services
 
