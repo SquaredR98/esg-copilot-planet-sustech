@@ -12,6 +12,7 @@ test questions correctly vs **82.0 %** for the untrained base model, with
 | ------------------------------------------------ | -------------------------------------------------------------------- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)     | diagram, decisions and rejected alternatives, data model, API sample |
 | [docs/TRAINING.md](docs/TRAINING.md)             | base model, data, settings, time, GPU, cost, before / after scores   |
+| [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md)     | each of the 61 test questions, per model, and what v3 got wrong      |
 | [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md) | every file used, with sha256                                         |
 | [docs/SECURITY.md](docs/SECURITY.md)             | OWASP LLM Top 10 + API Top 10 check                                  |
 | [docs/SCALING.md](docs/SCALING.md)               | load test results, path to 1,000 customers                           |

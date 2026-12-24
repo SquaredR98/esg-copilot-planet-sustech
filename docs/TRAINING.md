@@ -113,7 +113,8 @@ Every job records base model, dataset version, settings, code version
 Test set: `data/test_questions.jsonl`, 61 questions (version
 `f7ef3c039e56`), written by hand from the starter files. None of them is a
 training example. The same chat pipeline is used for every model; only the
-model changes. Run 23 Dec 2026, 13:50 IST, all on the same code.
+model changes. Run 23 Dec 2026, 13:50 IST, all on the same code. Every
+question's result per model: [TEST_RESULTS.md](TEST_RESULTS.md).
 
 | Score                                     | base  | v2    | **v3**    | v4    |
 | ----------------------------------------- | ----- | ----- | --------- | ----- |
