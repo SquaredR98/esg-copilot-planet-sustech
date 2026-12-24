@@ -258,6 +258,21 @@ pnpm check     # format, 80-column limit, lint, types, then all tests:
   row error.
 - **Training export has no `ORDER BY`:** the same dataset can be exported
   in a different order, so two runs are not exactly repeatable.
+- **File viewer shows the original upload:** names, emails and phone
+  numbers are masked in the saved passages, but `GET /api/files/:id/view`
+  streams the stored file as uploaded to any user in its access group.
+- **A failed file cannot be retried by uploading it again:** the same
+  bytes count as a duplicate and nothing is queued; delete it, then upload
+  again. A version holding a failed file still shows `ready`.
+- **A retired dataset version can still be trained:** starting a job does
+  not check the version's status.
+- **Any lowercase access group name is accepted:** a file uploaded as
+  `board` (a group no user has) is visible to nobody, the admin included,
+  yet shows as ready.
+- **`singletonKey` does not stop duplicate jobs:** pg-boss enforces it only
+  on queues with a singleton-style policy, and these queues are `standard`.
+  Repeat uploads are stopped by the sha256 check; two quick "Generate
+  examples" clicks can queue two generations.
 - **Security gaps:** no virus scan, Ollama has no auth (keep it local)
   (SECURITY.md).
 - `pnpm audit`: 1 moderate advisory in `drizzle-kit` (dev-only).
