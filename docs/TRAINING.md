@@ -142,7 +142,9 @@ those fixes, scored 0.49 (base) and 0.64–0.69 (trained). Three small runs on
 75 examples are also too few to call v3 better than v2 or v4 with
 confidence; a difference of one question is 1.6 points.
 
-v3 is published (quality gate passed: higher than the live model, 0 leaks).
+v3 is published: the best score of the four, 0 leaks. It was org01's first
+publish (audit log: `"previous": null`), so the quality gate, which
+compares a version with the live one, had nothing to compare it with.
 
 ## 5. Repeat it
 
