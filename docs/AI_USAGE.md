@@ -2,12 +2,19 @@
 
 ## Tools
 
-| Tool                                                     | Used for                                                                                                                             |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Claude Code** (Anthropic), in VS Code                  | Coding assistant: implemented code, tests and doc drafts from my specifications; I reviewed and ran each change before committing it |
-| **qwen3:4b-instruct** (local, Ollama)                    | Inside the product: the "teacher" that writes training questions and answers from passages                                           |
-| **Qwen2.5-1.5B-Instruct** (local, Ollama + Hugging Face) | Inside the product: the base model that is fine-tuned and answers chat                                                               |
-| **nomic-embed-text** (local, Ollama)                     | Inside the product: embeddings for search                                                                                            |
+| Tool                                                     | Used for                                                                                                                                                                         |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Claude Code** (Anthropic), in VS Code                  | Coding assistant: implemented code, tests and doc drafts from my specifications; I reviewed and ran each TypeScript change before committing it. Python training code: see below |
+| **qwen3:4b-instruct** (local, Ollama)                    | Inside the product: the "teacher" that writes training questions and answers from passages                                                                                       |
+| **Qwen2.5-1.5B-Instruct** (local, Ollama + Hugging Face) | Inside the product: the base model that is fine-tuned and answers chat                                                                                                           |
+| **nomic-embed-text** (local, Ollama)                     | Inside the product: embeddings for search                                                                                                                                        |
+
+**The Python training code (`training/`)** was written by Claude Code from
+my design: the `training_job` table as the queue, the presets, progress and
+cancel through the job row, and publishing to Ollama. I ran every training
+job and checked the results (loss, test scores, files in Ollama), but I did
+not review the Python line by line as I did the TypeScript. I am still
+learning its ML details (PyTorch, PEFT, TRL).
 
 ## What I decided
 
